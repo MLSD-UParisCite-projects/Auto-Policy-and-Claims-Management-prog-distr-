@@ -86,3 +86,12 @@ class PolicyValidityResponse(CamelModel):
     coverage_limit: float
     deductible: float
     reasons: List[str] = Field(default_factory=list, description="Raisons de l'invalidité (vide si valide)")
+
+
+class PolicyHistoryEntry(CamelModel):
+    field: str
+    old_value: str
+    new_value: str
+    reason: str
+    claim_id: Optional[str] = None
+    changed_at: datetime

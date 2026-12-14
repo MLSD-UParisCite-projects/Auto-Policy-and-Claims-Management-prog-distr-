@@ -5,3 +5,4 @@ hypothesis==6.173.3
 httpx2==2.16.0
 aiosqlite==0.22.1
 grpcio-tools==1.86.0
+fakeredis==2.41.0

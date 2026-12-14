@@ -11,8 +11,11 @@ services:
       LOG_LEVEL: INFO
       DATABASE_URL: postgresql+asyncpg://policy:policy@policy-db:5432/policies
       SEED_DEMO_DATA: "true"
+      REDIS_URL: redis://redis:6379/0
     depends_on:
       policy-db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   policy-db:
@@ -25,6 +28,14 @@ services:
       - policy-db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U policy -d policies"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10

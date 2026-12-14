@@ -1,7 +1,5 @@
 from datetime import date
-from typing import Optional
-
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy.exc import IntegrityError
@@ -15,6 +13,7 @@ from domain.coverage import coverage_reasons
 from domain.etag import if_match_allows, make_etag
 from schemas.policy_schema import (
     PolicyCreate,
+    PolicyHistoryEntry,
     PolicyPage,
     PolicyResponse,
     PolicyStatus,
@@ -112,6 +111,16 @@ async def get_policy_by_id(
     row = await _get_or_404(repo, policy_id)
     response.headers["ETag"] = make_etag(row.version)
     return _to_response(row)
+
+
+@router.get(
+    "/{policy_id}/history",
+    response_model=List[PolicyHistoryEntry],
+    summary="Historique des changements de la police (ex. évolution du bonus-malus)",
+)
+async def get_policy_history(policy_id: str, repo: PolicyRepository = Depends(get_repository)):
+    await _get_or_404(repo, policy_id)
+    return await repo.history(policy_id)
 
 
 @router.get(

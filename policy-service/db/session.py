@@ -1,9 +1,11 @@
-from typing import AsyncIterator, Optional
+from typing import AsyncIterator, Callable, Optional
 
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from core.settings import get_settings
+
+SessionFactory = Callable[[], AsyncSession]
 
 _engine: Optional[AsyncEngine] = None
 

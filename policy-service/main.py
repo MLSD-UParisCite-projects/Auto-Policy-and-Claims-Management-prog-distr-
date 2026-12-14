@@ -1,6 +1,8 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
+from redis.asyncio import Redis
 
 from controllers.policy_controller import router as policy_router
 from controllers.quote_controller import router as quote_router
@@ -8,6 +10,7 @@ from core.errors import register_exception_handlers
 from core.logging import add_request_logging, setup_logging
 from core.settings import get_settings
 from db.session import dispose_engine, new_session
+from events.consumer import ClaimEventsConsumer
 from grpc_api.server import start_grpc_server
 
 # ==============================================================================
@@ -16,6 +19,8 @@ from grpc_api.server import start_grpc_server
 # 2. Communication Inter-Microservices (claim-service <-> policy-service) :
 #    -> gRPC (port 50051, contrat protos/policy/v1/policy.proto) : claim-service appelle
 #       GetPolicy et CheckCoverage. Le serveur gRPC tourne dans le même processus que FastAPI.
+# 3. Événements (Redis Stream claims.events) : un sinistre responsable approuvé
+#    augmente le bonus-malus (idempotent grâce à la table inbox_events).
 # ==============================================================================
 
 settings = get_settings()
@@ -27,7 +32,24 @@ async def lifespan(_: FastAPI):
     grpc_server = None
     if settings.grpc_enabled:
         grpc_server, _ = await start_grpc_server(new_session, settings.grpc_port)
+    redis, consumer_task = None, None
+    if settings.events_enabled:
+        redis = Redis.from_url(settings.redis_url, decode_responses=True)
+        consumer = ClaimEventsConsumer(
+            redis,
+            new_session,
+            settings.events_stream,
+            settings.events_group,
+            settings.events_consumer,
+            settings.events_claim_idle_ms,
+        )
+        consumer_task = asyncio.create_task(consumer.run())
     yield
+    if consumer_task is not None:
+        consumer_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await consumer_task
+        await redis.aclose()
     if grpc_server is not None:
         await grpc_server.stop(grace=5)
     await dispose_engine()

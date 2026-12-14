@@ -9,6 +9,7 @@ from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 os.environ.setdefault("GRPC_ENABLED", "false")
+os.environ.setdefault("EVENTS_ENABLED", "false")
 
 import db.models  # noqa: F401
 from db.session import get_session

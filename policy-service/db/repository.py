@@ -4,7 +4,7 @@ from sqlalchemy import func, update
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from db.models import PolicyRow, utcnow
+from db.models import PolicyHistoryRow, PolicyRow, utcnow
 
 
 class PolicyRepository:
@@ -32,6 +32,14 @@ class PolicyRepository:
             query.order_by(PolicyRow.policy_id).offset((page - 1) * size).limit(size)
         )
         return list(rows.all()), total
+
+    async def history(self, policy_id: str) -> List[PolicyHistoryRow]:
+        rows = await self.session.exec(
+            select(PolicyHistoryRow)
+            .where(PolicyHistoryRow.policy_id == policy_id)
+            .order_by(PolicyHistoryRow.changed_at.desc(), PolicyHistoryRow.id.desc())
+        )
+        return list(rows.all())
 
     async def add(self, row: PolicyRow) -> PolicyRow:
         self.session.add(row)

@@ -10,3 +10,4 @@ grpcio==1.86.0
 grpcio-health-checking==1.86.0
 grpcio-reflection==1.86.0
 protobuf==7.37.0
+redis==8.2.0

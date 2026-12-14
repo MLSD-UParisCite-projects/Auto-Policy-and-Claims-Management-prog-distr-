@@ -20,6 +20,9 @@ spec:
         - name: policy-service
           image: monci2004/policy-service:1.0
           imagePullPolicy: Always
+          env:
+            - name: REDIS_URL
+              value: redis://redis:6379/0
           ports:
             - name: http-rest
               containerPort: 8080

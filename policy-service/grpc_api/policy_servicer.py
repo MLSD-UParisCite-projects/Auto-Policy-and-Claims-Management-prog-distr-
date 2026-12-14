@@ -1,16 +1,14 @@
 import math
 from datetime import date
-from typing import Callable, Optional
+from typing import Optional
 
 import grpc
-from sqlmodel.ext.asyncio.session import AsyncSession
 
 from db.models import PolicyRow
 from db.repository import PolicyRepository
+from db.session import SessionFactory
 from domain.coverage import coverage_reasons, payable_amount
 from policy.v1 import policy_pb2, policy_pb2_grpc
-
-SessionFactory = Callable[[], AsyncSession]
 
 
 def _status(value: Optional[str]) -> int:
