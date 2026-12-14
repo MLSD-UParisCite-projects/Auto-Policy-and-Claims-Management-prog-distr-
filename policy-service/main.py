@@ -1,5 +1,9 @@
 from fastapi import FastAPI
+
 from controllers.policy_controller import router as policy_router
+from core.errors import register_exception_handlers
+from core.logging import add_request_logging, setup_logging
+from core.settings import get_settings
 
 # ==============================================================================
 # NOTE D'ARCHITECTURE (RAPPEL) :
@@ -9,22 +13,26 @@ from controllers.policy_controller import router as policy_router
 #       pour que claim-service vérifie les polices auprès de policy-service via gRPC.
 # ==============================================================================
 
+settings = get_settings()
+setup_logging(settings.service_name, settings.log_level)
+
 app = FastAPI(
     title="Microservice Gestion des Polices d'Assurance Auto",
-    description="Service REST pour gérer les contrats d'assurance automobile (Phase 1)",
-    version="1.0.0",
+    description="Service REST pour gérer les contrats d'assurance automobile",
+    version=settings.version,
 )
 
+register_exception_handlers(app)
+add_request_logging(app, settings.service_name)
 app.include_router(policy_router)
 
 
 @app.get("/health", tags=["Health"])
 def health_check():
-    return {"status": "UP", "service": "policy-service"}
+    return {"status": "UP", "service": settings.service_name, "version": settings.version}
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="0.0.0.0", port=8080, reload=True)
-
+    uvicorn.run("main:app", host="0.0.0.0", port=settings.http_port, reload=True)

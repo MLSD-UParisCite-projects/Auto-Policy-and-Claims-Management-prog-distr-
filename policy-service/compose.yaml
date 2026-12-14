@@ -1,0 +1,10 @@
+services:
+  policy-service:
+    build:
+      context: ..
+      dockerfile: policy-service/Dockerfile
+    image: policy-service:dev
+    ports:
+      - "8080:8080"
+    environment:
+      LOG_LEVEL: INFO

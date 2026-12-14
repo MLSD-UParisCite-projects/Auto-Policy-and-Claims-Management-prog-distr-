@@ -1,0 +1,13 @@
+*
+!policy-service/
+policy-service/.venv
+policy-service/.env
+policy-service/**/__pycache__
+policy-service/**/*.py[cod]
+policy-service/.pytest_cache
+policy-service/tests
+policy-service/pytest.ini
+policy-service/requirements-dev.txt
+policy-service/k8s
+policy-service/compose.yaml
+policy-service/Dockerfile*
