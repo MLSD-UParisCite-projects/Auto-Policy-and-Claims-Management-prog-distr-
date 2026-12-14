@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from enum import Enum
 from typing import List, Optional
 
@@ -38,11 +38,20 @@ class PolicyFields(CamelModel):
     deductible: float = Field(0.0, ge=0, description="Franchise (>= 0)", examples=[300.0])
     start_date: Optional[date] = Field(None, examples=["2026-01-01"])
     end_date: Optional[date] = Field(None, examples=["2026-12-31"])
+    vehicle_year: Optional[int] = Field(None, ge=1950, examples=[2021])
+    vehicle_value: Optional[float] = Field(None, ge=0, description="Valeur du véhicule (>= 0)", examples=[18000.0])
+    driver_birth_date: Optional[date] = Field(None, examples=["1992-04-17"])
+    bonus_malus: float = Field(1.0, ge=0.5, le=3.5, description="Coefficient bonus-malus (0.50 à 3.50)", examples=[0.85])
 
     @model_validator(mode="after")
     def check_dates(self):
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValueError("endDate doit être postérieure ou égale à startDate.")
+        today = date.today()
+        if self.vehicle_year and self.vehicle_year > today.year + 1:
+            raise ValueError("vehicleYear ne peut pas être dans le futur.")
+        if self.driver_birth_date and self.driver_birth_date >= today:
+            raise ValueError("driverBirthDate doit être dans le passé.")
         return self
 
 
@@ -56,6 +65,16 @@ class PolicyUpdate(PolicyFields):
 
 class PolicyResponse(PolicyFields):
     policy_id: str
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class PolicyPage(CamelModel):
+    items: List[PolicyResponse]
+    total: int
+    page: int
+    size: int
 
 
 class PolicyValidityResponse(CamelModel):

@@ -8,3 +8,25 @@ services:
       - "8080:8080"
     environment:
       LOG_LEVEL: INFO
+      DATABASE_URL: postgresql+asyncpg://policy:policy@policy-db:5432/policies
+      SEED_DEMO_DATA: "true"
+    depends_on:
+      policy-db:
+        condition: service_healthy
+
+  policy-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: policy
+      POSTGRES_PASSWORD: policy
+      POSTGRES_DB: policies
+    volumes:
+      - policy-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U policy -d policies"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  policy-db-data:

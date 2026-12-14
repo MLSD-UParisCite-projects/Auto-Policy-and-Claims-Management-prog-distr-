@@ -1,6 +1,7 @@
 from .policy_schema import (
     CoverageType,
     PolicyCreate,
+    PolicyPage,
     PolicyResponse,
     PolicyStatus,
     PolicyUpdate,
@@ -10,6 +11,7 @@ from .policy_schema import (
 __all__ = [
     "CoverageType",
     "PolicyCreate",
+    "PolicyPage",
     "PolicyResponse",
     "PolicyStatus",
     "PolicyUpdate",

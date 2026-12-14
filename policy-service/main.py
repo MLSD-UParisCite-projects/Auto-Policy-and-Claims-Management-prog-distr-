@@ -1,9 +1,12 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from controllers.policy_controller import router as policy_router
 from core.errors import register_exception_handlers
 from core.logging import add_request_logging, setup_logging
 from core.settings import get_settings
+from db.session import dispose_engine
 
 # ==============================================================================
 # NOTE D'ARCHITECTURE (RAPPEL) :
@@ -16,10 +19,18 @@ from core.settings import get_settings
 settings = get_settings()
 setup_logging(settings.service_name, settings.log_level)
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    yield
+    await dispose_engine()
+
+
 app = FastAPI(
     title="Microservice Gestion des Polices d'Assurance Auto",
     description="Service REST pour gérer les contrats d'assurance automobile",
     version=settings.version,
+    lifespan=lifespan,
 )
 
 register_exception_handlers(app)

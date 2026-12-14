@@ -2,18 +2,9 @@ import io
 import json
 import logging
 
-import pytest
-from fastapi.testclient import TestClient
-
 from core.logging import JsonFormatter
-from main import app
 
 PROBLEM_JSON = "application/problem+json"
-
-
-@pytest.fixture
-def client():
-    return TestClient(app, raise_server_exceptions=False)
 
 
 def test_health(client):

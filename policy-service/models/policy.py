@@ -29,6 +29,10 @@ class Policy:
     deductible: float = 0.0                  # Franchise à déduire lors d'une indemnisation
     start_date: Optional[date] = None        # Date de début de validité du contrat
     end_date: Optional[date] = None          # Date de fin de validité du contrat
+    vehicle_year: Optional[int] = None
+    vehicle_value: Optional[float] = None
+    driver_birth_date: Optional[date] = None
+    bonus_malus: float = 1.0
 
     @staticmethod
     def builder() -> "PolicyBuilder":
@@ -50,6 +54,10 @@ class Policy:
             "deductible": self.deductible,
             "startDate": self.start_date.isoformat() if self.start_date else None,
             "endDate": self.end_date.isoformat() if self.end_date else None,
+            "vehicleYear": self.vehicle_year,
+            "vehicleValue": self.vehicle_value,
+            "driverBirthDate": self.driver_birth_date.isoformat() if self.driver_birth_date else None,
+            "bonusMalus": self.bonus_malus,
         }
 
     @classmethod
@@ -57,6 +65,8 @@ class Policy:
         """Désérialise un dictionnaire (camelCase ou snake_case) en instance Policy."""
         start_raw = data.get("startDate") or data.get("start_date")
         end_raw = data.get("endDate") or data.get("end_date")
+        birth_raw = data.get("driverBirthDate") or data.get("driver_birth_date")
+        vehicle_value = data.get("vehicleValue", data.get("vehicle_value"))
 
         return cls(
             policy_id=data.get("policyId") or data.get("policy_id"),
@@ -71,6 +81,10 @@ class Policy:
             deductible=float(data.get("deductible", 0.0)),
             start_date=date.fromisoformat(start_raw) if isinstance(start_raw, str) else start_raw,
             end_date=date.fromisoformat(end_raw) if isinstance(end_raw, str) else end_raw,
+            vehicle_year=data.get("vehicleYear", data.get("vehicle_year")),
+            vehicle_value=float(vehicle_value) if vehicle_value is not None else None,
+            driver_birth_date=date.fromisoformat(birth_raw) if isinstance(birth_raw, str) else birth_raw,
+            bonus_malus=float(data.get("bonusMalus", data.get("bonus_malus", 1.0))),
         )
 
 
@@ -126,6 +140,22 @@ class PolicyBuilder:
 
     def end_date(self, value: date) -> "PolicyBuilder":
         self._policy.end_date = value
+        return self
+
+    def vehicle_year(self, value: int) -> "PolicyBuilder":
+        self._policy.vehicle_year = value
+        return self
+
+    def vehicle_value(self, value: float) -> "PolicyBuilder":
+        self._policy.vehicle_value = value
+        return self
+
+    def driver_birth_date(self, value: date) -> "PolicyBuilder":
+        self._policy.driver_birth_date = value
+        return self
+
+    def bonus_malus(self, value: float) -> "PolicyBuilder":
+        self._policy.bonus_malus = value
         return self
 
     def build(self) -> Policy:

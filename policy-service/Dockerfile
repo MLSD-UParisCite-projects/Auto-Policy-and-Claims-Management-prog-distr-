@@ -12,7 +12,7 @@ RUN pip install -r requirements.txt
 
 COPY policy-service/ .
 
-RUN useradd --create-home --uid 10001 appuser
+RUN chmod +x scripts/start.sh && useradd --create-home --uid 10001 appuser
 USER appuser
 
 EXPOSE 8080
@@ -20,4 +20,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health').status==200 else 1)"
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+CMD ["scripts/start.sh"]

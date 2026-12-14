@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     version: str = "1.1.0"
     http_port: int = 8080
     log_level: str = "INFO"
+    database_url: str = "postgresql+asyncpg://policy:policy@localhost:5432/policies"
 
 
 @lru_cache
