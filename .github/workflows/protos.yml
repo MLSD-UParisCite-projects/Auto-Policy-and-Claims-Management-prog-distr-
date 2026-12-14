@@ -1,0 +1,46 @@
+name: protos
+
+on:
+  pull_request:
+    paths:
+      - "protos/**"
+      - ".github/workflows/protos.yml"
+  push:
+    branches: [main]
+    paths:
+      - "protos/**"
+      - ".github/workflows/protos.yml"
+
+env:
+  BUF: docker run --rm -v ${{ github.workspace }}:/w -w /w/protos bufbuild/buf:1.76.0
+
+jobs:
+  buf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Lint
+        run: $BUF lint
+
+      - name: Format
+        run: $BUF format --diff --exit-code
+
+      - name: Breaking changes
+        if: github.event_name == 'pull_request'
+        run: |
+          BASE="origin/${{ github.base_ref }}"
+          if git cat-file -e "$BASE:protos/buf.yaml" 2>/dev/null; then
+            $BUF breaking --against "/w/.git#ref=$BASE,subdir=protos"
+          else
+            echo "No contract on $BASE yet, nothing to compare."
+          fi
+
+      - name: Python codegen
+        run: |
+          pip install --quiet grpcio-tools==1.86.0
+          mkdir -p /tmp/gen
+          python -m grpc_tools.protoc -I protos --python_out=/tmp/gen --grpc_python_out=/tmp/gen --pyi_out=/tmp/gen protos/policy/v1/policy.proto
+          cd /tmp/gen && python -c "from policy.v1 import policy_pb2, policy_pb2_grpc"

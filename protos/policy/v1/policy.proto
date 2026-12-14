@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package policy.v1;
+
+service PolicyService {
+  rpc GetPolicy(GetPolicyRequest) returns (GetPolicyResponse);
+  rpc CheckCoverage(CheckCoverageRequest) returns (CheckCoverageResponse);
+}
+
+enum PolicyStatus {
+  POLICY_STATUS_UNSPECIFIED = 0;
+  POLICY_STATUS_ACTIVE = 1;
+  POLICY_STATUS_SUSPENDED = 2;
+  POLICY_STATUS_EXPIRED = 3;
+}
+
+enum CoverageType {
+  COVERAGE_TYPE_UNSPECIFIED = 0;
+  COVERAGE_TYPE_TIERS = 1;
+  COVERAGE_TYPE_TOUS_RISQUES = 2;
+}
+
+message Policy {
+  string policy_id = 1;
+  string client_id = 2;
+  string client_name = 3;
+  string vehicle_model = 4;
+  string license_plate = 5;
+  PolicyStatus status = 6;
+  CoverageType coverage_type = 7;
+  double coverage_limit = 8;
+  double deductible = 9;
+  string start_date = 10;
+  string end_date = 11;
+  double bonus_malus = 12;
+  double premium_amount = 13;
+}
+
+message GetPolicyRequest {
+  string policy_id = 1;
+}
+
+message GetPolicyResponse {
+  Policy policy = 1;
+}
+
+message CheckCoverageRequest {
+  string policy_id = 1;
+  string incident_date = 2;
+  double claimed_amount = 3;
+}
+
+message CheckCoverageResponse {
+  bool covered = 1;
+  repeated string reasons = 2;
+  double payable_amount = 3;
+  double deductible = 4;
+  double coverage_limit = 5;
+  string client_id = 6;
+  CoverageType coverage_type = 7;
+}
