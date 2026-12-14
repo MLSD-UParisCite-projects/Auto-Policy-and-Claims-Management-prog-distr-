@@ -25,3 +25,7 @@ async def dispose_engine() -> None:
 async def get_session() -> AsyncIterator[AsyncSession]:
     async with AsyncSession(get_engine(), expire_on_commit=False) as session:
         yield session
+
+
+def new_session() -> AsyncSession:
+    return AsyncSession(get_engine(), expire_on_commit=False)

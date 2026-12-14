@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     service_name: str = "policy-service"
     version: str = "1.1.0"
     http_port: int = 8080
+    grpc_port: int = 50051
+    grpc_enabled: bool = True
     log_level: str = "INFO"
     database_url: str = "postgresql+asyncpg://policy:policy@localhost:5432/policies"
 

@@ -19,7 +19,7 @@ gRPC contracts used between the microservices.
 - `reasons`: why it is not covered (empty when covered).
 - `payable_amount = min(max(0, claimed_amount - deductible), coverage_limit)`. A `coverage_limit` of `0` means no cap. Always `0` when not covered.
 
-Dates are ISO-8601 strings (`YYYY-MM-DD`). Amounts are in euros.
+Dates are ISO-8601 strings (`YYYY-MM-DD`); an empty `incident_date` means today. Amounts are in euros.
 
 ## Errors
 

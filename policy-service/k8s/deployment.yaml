@@ -21,7 +21,10 @@ spec:
           image: monci2004/policy-service:1.0
           imagePullPolicy: Always
           ports:
-            - containerPort: 8080
+            - name: http-rest
+              containerPort: 8080
+            - name: grpc-policy
+              containerPort: 50051
           readinessProbe:
             httpGet:
               path: /health
@@ -52,5 +55,8 @@ spec:
       protocol: TCP
       port: 8080        # Port REST interne (appelé par api-gateway sur http://policy-service:8080)
       targetPort: 8080  # Port du conteneur FastAPI
-    # TODO (Phase gRPC) : Exposer également le port gRPC (name: grpc-policy, port: 50051)
-    # pour la communication inter-microservices (claim-service <-> policy-service).
+    - name: grpc-policy
+      protocol: TCP
+      appProtocol: grpc
+      port: 50051       # Port gRPC interne (appelé par claim-service sur policy-service:50051)
+      targetPort: 50051

@@ -1,9 +1,18 @@
+FROM python:3.11-slim AS protos
+
+RUN pip install --no-cache-dir --disable-pip-version-check grpcio-tools==1.86.0
+COPY protos/ /protos/
+RUN mkdir /gen && python -m grpc_tools.protoc -I /protos \
+      --python_out=/gen --grpc_python_out=/gen --pyi_out=/gen \
+      /protos/policy/v1/policy.proto
+
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app/gen
 
 WORKDIR /app
 
@@ -11,11 +20,12 @@ COPY policy-service/requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY policy-service/ .
+COPY --from=protos /gen/ gen/
 
 RUN chmod +x scripts/start.sh && useradd --create-home --uid 10001 appuser
 USER appuser
 
-EXPOSE 8080
+EXPOSE 8080 50051
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health').status==200 else 1)"

@@ -19,3 +19,10 @@ def coverage_reasons(policy: CoverageSubject, on: date) -> List[str]:
     elif on > policy.end_date:
         reasons.append(f"La police a expiré (fin : {policy.end_date.isoformat()}).")
     return reasons
+
+
+def payable_amount(claimed: float, deductible: float, limit: float) -> float:
+    amount = max(0.0, claimed - deductible)
+    if limit > 0:
+        amount = min(amount, limit)
+    return round(amount, 2)

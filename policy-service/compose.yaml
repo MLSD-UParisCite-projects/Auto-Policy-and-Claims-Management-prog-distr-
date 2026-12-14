@@ -6,6 +6,7 @@ services:
     image: policy-service:dev
     ports:
       - "8080:8080"
+      - "50051:50051"
     environment:
       LOG_LEVEL: INFO
       DATABASE_URL: postgresql+asyncpg://policy:policy@policy-db:5432/policies

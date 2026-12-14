@@ -1,7 +1,11 @@
 *
 !policy-service/
+!protos/
+protos/README.md
+protos/buf.yaml
 policy-service/.venv
 policy-service/.env
+policy-service/gen
 policy-service/**/__pycache__
 policy-service/**/*.py[cod]
 policy-service/.pytest_cache

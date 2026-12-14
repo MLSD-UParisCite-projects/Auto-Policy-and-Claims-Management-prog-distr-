@@ -6,3 +6,7 @@ sqlmodel==0.0.50
 SQLAlchemy[asyncio]==2.1.10
 asyncpg==0.32.0
 alembic==1.20.1
+grpcio==1.86.0
+grpcio-health-checking==1.86.0
+grpcio-reflection==1.86.0
+protobuf==7.37.0
