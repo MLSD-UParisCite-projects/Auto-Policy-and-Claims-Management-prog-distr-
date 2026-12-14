@@ -38,7 +38,7 @@ def test_pagination_limits(client):
 
 def test_list_filters(client):
     assert client.get("/policies?clientId=CLI-001").json()["total"] == 1
-    client.patch("/policies/POL-2026-002/status?status=SUSPENDED")
+    client.patch("/policies/POL-2026-002/status?status=SUSPENDED", headers={"If-Match": '"1"'})
     body = client.get("/policies?status=SUSPENDED").json()
     assert [p["policyId"] for p in body["items"]] == ["POL-2026-002"]
 
@@ -81,8 +81,11 @@ def test_create_rejects_future_birth_date(client):
 
 def test_update_increments_version(client):
     payload = {k: v for k, v in NEW_POLICY.items() if k != "policyId"}
-    r = client.put("/policies/POL-2026-001", json={**payload, "premiumAmount": 600})
+    r = client.put(
+        "/policies/POL-2026-001", json={**payload, "premiumAmount": 600}, headers={"If-Match": '"1"'}
+    )
     assert r.status_code == 200
+    assert r.headers["ETag"] == '"2"'
     body = r.json()
     assert body["premiumAmount"] == 600
     assert body["version"] == 2
@@ -92,10 +95,11 @@ def test_update_increments_version(client):
 def test_update_unknown_is_404(client):
     payload = {k: v for k, v in NEW_POLICY.items() if k != "policyId"}
     assert client.put("/policies/NOPE", json=payload).status_code == 404
+    assert client.put("/policies/NOPE", json=payload, headers={"If-Match": '"1"'}).status_code == 404
 
 
 def test_patch_status(client):
-    r = client.patch("/policies/POL-2026-001/status?status=SUSPENDED")
+    r = client.patch("/policies/POL-2026-001/status?status=SUSPENDED", headers={"If-Match": '"1"'})
     assert r.json()["status"] == "SUSPENDED"
     assert r.json()["version"] == 2
 

@@ -1,14 +1,18 @@
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from typing import Any, Dict
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from core.errors import ProblemError
 from db.models import PolicyRow
 from db.repository import PolicyRepository
 from db.session import get_session
 from domain.coverage import coverage_reasons
+from domain.etag import if_match_allows, make_etag
 from schemas.policy_schema import (
     PolicyCreate,
     PolicyPage,
@@ -46,6 +50,44 @@ def _conflict(policy_id: str) -> HTTPException:
     )
 
 
+IF_MATCH = Header(
+    None,
+    alias="If-Match",
+    description='ETag reçu lors de la lecture de la police (ex: "3"). Obligatoire pour modifier.',
+)
+
+
+def _stale(row: PolicyRow) -> ProblemError:
+    return ProblemError(
+        status.HTTP_412_PRECONDITION_FAILED,
+        "stale-policy",
+        f"La police '{row.policy_id}' a été modifiée entre-temps (version actuelle : {row.version}). "
+        "Rechargez-la puis réessayez.",
+        headers={"ETag": make_etag(row.version)},
+    )
+
+
+async def _conditional_update(
+    repo: PolicyRepository, policy_id: str, if_match: Optional[str], values: Dict[str, Any], response: Response
+) -> PolicyResponse:
+    row = await _get_or_404(repo, policy_id)
+    if not if_match:
+        raise ProblemError(
+            status.HTTP_428_PRECONDITION_REQUIRED,
+            "if-match-required",
+            "L'en-tête If-Match est obligatoire pour modifier une police. Utilisez l'ETag reçu lors de la lecture.",
+            headers={"ETag": make_etag(row.version)},
+        )
+    if not if_match_allows(if_match, row.version):
+        raise _stale(row)
+    updated = await repo.update_if_version(policy_id, row.version, values)
+    if updated is None:
+        current = await _get_or_404(repo, policy_id)
+        raise _stale(current)
+    response.headers["ETag"] = make_etag(updated.version)
+    return _to_response(updated)
+
+
 @router.get("", response_model=PolicyPage, summary="Lister les polices d'assurance (paginé)")
 async def get_all_policies(
     status_filter: Optional[PolicyStatus] = Query(None, alias="status", description="Filtrer par statut"),
@@ -64,8 +106,12 @@ async def get_all_policies(
 
 
 @router.get("/{policy_id}", response_model=PolicyResponse, summary="Récupérer une police par son ID")
-async def get_policy_by_id(policy_id: str, repo: PolicyRepository = Depends(get_repository)):
-    return _to_response(await _get_or_404(repo, policy_id))
+async def get_policy_by_id(
+    policy_id: str, response: Response, repo: PolicyRepository = Depends(get_repository)
+):
+    row = await _get_or_404(repo, policy_id)
+    response.headers["ETag"] = make_etag(row.version)
+    return _to_response(row)
 
 
 @router.get(
@@ -99,30 +145,49 @@ async def check_policy_validity(
     status_code=status.HTTP_201_CREATED,
     summary="Créer une nouvelle police",
 )
-async def create_policy(payload: PolicyCreate, repo: PolicyRepository = Depends(get_repository)):
+async def create_policy(
+    payload: PolicyCreate, response: Response, repo: PolicyRepository = Depends(get_repository)
+):
     if await repo.get(payload.policy_id):
         raise _conflict(payload.policy_id)
     try:
         row = await repo.add(PolicyRow(**payload.model_dump()))
     except IntegrityError:
         raise _conflict(payload.policy_id)
+    response.headers["ETag"] = make_etag(row.version)
     return _to_response(row)
 
 
-@router.put("/{policy_id}", response_model=PolicyResponse, summary="Mettre à jour une police existante")
-async def update_policy(policy_id: str, payload: PolicyUpdate, repo: PolicyRepository = Depends(get_repository)):
-    row = await _get_or_404(repo, policy_id)
-    return _to_response(await repo.update(row, payload.model_dump()))
-
-
-@router.patch("/{policy_id}/status", response_model=PolicyResponse, summary="Modifier le statut d'une police")
-async def update_policy_status(
+@router.put(
+    "/{policy_id}",
+    response_model=PolicyResponse,
+    summary="Mettre à jour une police existante (If-Match obligatoire)",
+    responses={412: {"description": "Version périmée"}, 428: {"description": "If-Match manquant"}},
+)
+async def update_policy(
     policy_id: str,
-    new_status: PolicyStatus = Query(..., alias="status", description="Nouveau statut"),
+    payload: PolicyUpdate,
+    response: Response,
+    if_match: Optional[str] = IF_MATCH,
     repo: PolicyRepository = Depends(get_repository),
 ):
-    row = await _get_or_404(repo, policy_id)
-    return _to_response(await repo.update(row, {"status": new_status.value}))
+    return await _conditional_update(repo, policy_id, if_match, payload.model_dump(), response)
+
+
+@router.patch(
+    "/{policy_id}/status",
+    response_model=PolicyResponse,
+    summary="Modifier le statut d'une police (If-Match obligatoire)",
+    responses={412: {"description": "Version périmée"}, 428: {"description": "If-Match manquant"}},
+)
+async def update_policy_status(
+    policy_id: str,
+    response: Response,
+    new_status: PolicyStatus = Query(..., alias="status", description="Nouveau statut"),
+    if_match: Optional[str] = IF_MATCH,
+    repo: PolicyRepository = Depends(get_repository),
+):
+    return await _conditional_update(repo, policy_id, if_match, {"status": new_status.value}, response)
 
 
 @router.delete("/{policy_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Supprimer une police")

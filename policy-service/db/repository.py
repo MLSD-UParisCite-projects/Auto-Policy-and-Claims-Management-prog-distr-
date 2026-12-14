@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import func
+from sqlalchemy import func, update
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -39,15 +39,19 @@ class PolicyRepository:
         await self.session.refresh(row)
         return row
 
-    async def update(self, row: PolicyRow, values: Dict[str, Any]) -> PolicyRow:
-        for key, value in values.items():
-            setattr(row, key, value)
-        row.version += 1
-        row.updated_at = utcnow()
-        self.session.add(row)
+    async def update_if_version(
+        self, policy_id: str, expected_version: int, values: Dict[str, Any]
+    ) -> Optional[PolicyRow]:
+        statement = (
+            update(PolicyRow)
+            .where(PolicyRow.policy_id == policy_id, PolicyRow.version == expected_version)
+            .values(**values, version=PolicyRow.version + 1, updated_at=utcnow())
+        )
+        result = await self.session.exec(statement)
         await self.session.commit()
-        await self.session.refresh(row)
-        return row
+        if result.rowcount != 1:
+            return None
+        return await self.session.get(PolicyRow, policy_id, populate_existing=True)
 
     async def delete(self, row: PolicyRow) -> None:
         await self.session.delete(row)
