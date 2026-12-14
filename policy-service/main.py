@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from controllers.policy_controller import router as policy_router
+from controllers.quote_controller import router as quote_router
 from core.errors import register_exception_handlers
 from core.logging import add_request_logging, setup_logging
 from core.settings import get_settings
@@ -36,6 +37,7 @@ app = FastAPI(
 register_exception_handlers(app)
 add_request_logging(app, settings.service_name)
 app.include_router(policy_router)
+app.include_router(quote_router)
 
 
 @app.get("/health", tags=["Health"])

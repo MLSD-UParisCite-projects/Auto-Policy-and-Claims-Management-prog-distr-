@@ -11,3 +11,5 @@ policy-service/requirements-dev.txt
 policy-service/k8s
 policy-service/compose.yaml
 policy-service/Dockerfile*
+policy-service/.hypothesis
+policy-service/.coverage
