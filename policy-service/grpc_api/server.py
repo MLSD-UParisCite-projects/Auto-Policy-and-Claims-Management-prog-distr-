@@ -4,10 +4,10 @@ from typing import Tuple
 import grpc
 from grpc_health.v1 import health, health_pb2, health_pb2_grpc
 from grpc_reflection.v1alpha import reflection
+from policy.v1 import policy_pb2, policy_pb2_grpc
 
 from db.session import SessionFactory
 from grpc_api.policy_servicer import PolicyServicer
-from policy.v1 import policy_pb2, policy_pb2_grpc
 
 SERVICE_NAME = policy_pb2.DESCRIPTOR.services_by_name["PolicyService"].full_name
 

@@ -11,7 +11,7 @@ from fastapi import FastAPI, Request
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 
 _STANDARD_ATTRS = set(vars(logging.makeLogRecord({}))) | {"message", "asctime", "color_message"}
-_QUIET_PATHS = {"/health"}
+_QUIET_PATHS = {"/health", "/health/live", "/health/ready"}
 
 
 class JsonFormatter(logging.Formatter):

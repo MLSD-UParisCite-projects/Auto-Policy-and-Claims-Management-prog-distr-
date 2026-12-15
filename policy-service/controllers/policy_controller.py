@@ -1,27 +1,33 @@
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from core.errors import ProblemError
+from core.errors import ProblemError, problem_responses
 from db.models import PolicyRow
 from db.repository import PolicyRepository
 from db.session import get_session
 from domain.coverage import coverage_reasons
 from domain.etag import if_match_allows, make_etag
 from schemas.policy_schema import (
+    NO_NUL,
+    CoverageStats,
+    IsoDate,
     PolicyCreate,
     PolicyHistoryEntry,
     PolicyPage,
     PolicyResponse,
+    PolicyStats,
     PolicyStatus,
     PolicyUpdate,
     PolicyValidityResponse,
 )
 
 router = APIRouter(prefix="/policies", tags=["Policies"])
+
+PolicyId = Annotated[str, Path(min_length=1, max_length=64, pattern=NO_NUL)]
 
 
 def get_repository(session: AsyncSession = Depends(get_session)) -> PolicyRepository:
@@ -90,8 +96,10 @@ async def _conditional_update(
 @router.get("", response_model=PolicyPage, summary="Lister les polices d'assurance (paginé)")
 async def get_all_policies(
     status_filter: Optional[PolicyStatus] = Query(None, alias="status", description="Filtrer par statut"),
-    client_id: Optional[str] = Query(None, alias="clientId", description="Filtrer par identifiant client"),
-    page: int = Query(1, ge=1),
+    client_id: Optional[str] = Query(
+        None, alias="clientId", max_length=64, pattern=NO_NUL, description="Filtrer par identifiant client"
+    ),
+    page: int = Query(1, ge=1, le=10_000),
     size: int = Query(20, ge=1, le=100),
     repo: PolicyRepository = Depends(get_repository),
 ):
@@ -104,10 +112,31 @@ async def get_all_policies(
     return PolicyPage(items=[_to_response(r) for r in rows], total=total, page=page, size=size)
 
 
-@router.get("/{policy_id}", response_model=PolicyResponse, summary="Récupérer une police par son ID")
-async def get_policy_by_id(
-    policy_id: str, response: Response, repo: PolicyRepository = Depends(get_repository)
-):
+@router.get("/stats", response_model=PolicyStats, summary="Indicateurs du portefeuille (tableau de bord)")
+async def get_policy_stats(repo: PolicyRepository = Depends(get_repository)):
+    raw = await repo.stats()
+    count_by_status = {s.value: 0 for s in PolicyStatus}
+    count_by_status.update({status_: count for status_, count in raw["by_status"]})
+    by_coverage = {
+        (coverage or "UNSPECIFIED"): CoverageStats(count=count, premiums_total=round(premiums, 2))
+        for coverage, count, premiums in raw["by_coverage"]
+    }
+    return PolicyStats(
+        total=sum(count_by_status.values()),
+        count_by_status=count_by_status,
+        premiums_total=round(sum(c.premiums_total for c in by_coverage.values()), 2),
+        avg_bonus_malus=round(raw["avg_bonus_malus"] or 0.0, 2),
+        by_coverage=by_coverage,
+    )
+
+
+@router.get(
+    "/{policy_id}",
+    response_model=PolicyResponse,
+    summary="Récupérer une police par son ID",
+    responses=problem_responses(404),
+)
+async def get_policy_by_id(policy_id: PolicyId, response: Response, repo: PolicyRepository = Depends(get_repository)):
     row = await _get_or_404(repo, policy_id)
     response.headers["ETag"] = make_etag(row.version)
     return _to_response(row)
@@ -117,8 +146,9 @@ async def get_policy_by_id(
     "/{policy_id}/history",
     response_model=List[PolicyHistoryEntry],
     summary="Historique des changements de la police (ex. évolution du bonus-malus)",
+    responses=problem_responses(404),
 )
-async def get_policy_history(policy_id: str, repo: PolicyRepository = Depends(get_repository)):
+async def get_policy_history(policy_id: PolicyId, repo: PolicyRepository = Depends(get_repository)):
     await _get_or_404(repo, policy_id)
     return await repo.history(policy_id)
 
@@ -127,10 +157,11 @@ async def get_policy_history(policy_id: str, repo: PolicyRepository = Depends(ge
     "/{policy_id}/validity",
     response_model=PolicyValidityResponse,
     summary="Vérifier si une police couvre une date donnée (utilisé par le claim-service)",
+    responses=problem_responses(404),
 )
 async def check_policy_validity(
-    policy_id: str,
-    check_date: Optional[date] = Query(None, alias="date", description="Date du sinistre (défaut : aujourd'hui)"),
+    policy_id: PolicyId,
+    check_date: Optional[IsoDate] = Query(None, alias="date", description="Date du sinistre (défaut : aujourd'hui)"),
     repo: PolicyRepository = Depends(get_repository),
 ):
     row = await _get_or_404(repo, policy_id)
@@ -153,16 +184,15 @@ async def check_policy_validity(
     response_model=PolicyResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Créer une nouvelle police",
+    responses=problem_responses(400, 409),
 )
-async def create_policy(
-    payload: PolicyCreate, response: Response, repo: PolicyRepository = Depends(get_repository)
-):
+async def create_policy(payload: PolicyCreate, response: Response, repo: PolicyRepository = Depends(get_repository)):
     if await repo.get(payload.policy_id):
         raise _conflict(payload.policy_id)
     try:
         row = await repo.add(PolicyRow(**payload.model_dump()))
     except IntegrityError:
-        raise _conflict(payload.policy_id)
+        raise _conflict(payload.policy_id) from None
     response.headers["ETag"] = make_etag(row.version)
     return _to_response(row)
 
@@ -171,10 +201,10 @@ async def create_policy(
     "/{policy_id}",
     response_model=PolicyResponse,
     summary="Mettre à jour une police existante (If-Match obligatoire)",
-    responses={412: {"description": "Version périmée"}, 428: {"description": "If-Match manquant"}},
+    responses=problem_responses(400, 404, 412, 428),
 )
 async def update_policy(
-    policy_id: str,
+    policy_id: PolicyId,
     payload: PolicyUpdate,
     response: Response,
     if_match: Optional[str] = IF_MATCH,
@@ -187,10 +217,10 @@ async def update_policy(
     "/{policy_id}/status",
     response_model=PolicyResponse,
     summary="Modifier le statut d'une police (If-Match obligatoire)",
-    responses={412: {"description": "Version périmée"}, 428: {"description": "If-Match manquant"}},
+    responses=problem_responses(404, 412, 428),
 )
 async def update_policy_status(
-    policy_id: str,
+    policy_id: PolicyId,
     response: Response,
     new_status: PolicyStatus = Query(..., alias="status", description="Nouveau statut"),
     if_match: Optional[str] = IF_MATCH,
@@ -199,7 +229,12 @@ async def update_policy_status(
     return await _conditional_update(repo, policy_id, if_match, {"status": new_status.value}, response)
 
 
-@router.delete("/{policy_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Supprimer une police")
-async def delete_policy(policy_id: str, repo: PolicyRepository = Depends(get_repository)) -> None:
+@router.delete(
+    "/{policy_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Supprimer une police",
+    responses=problem_responses(404),
+)
+async def delete_policy(policy_id: PolicyId, repo: PolicyRepository = Depends(get_repository)) -> None:
     row = await _get_or_404(repo, policy_id)
     await repo.delete(row)

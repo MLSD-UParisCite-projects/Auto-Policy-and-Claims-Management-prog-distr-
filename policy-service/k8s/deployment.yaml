@@ -6,60 +6,95 @@ metadata:
     app: policy-service
     version: v1
 spec:
-  replicas: 1
+  revisionHistoryLimit: 3
   selector:
     matchLabels:
       app: policy-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   template:
     metadata:
       labels:
         app: policy-service
         version: v1
+      annotations:
+        proxy.istio.io/config: '{"holdApplicationUntilProxyStarts": true}'
     spec:
+      serviceAccountName: policy-service
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: policy-service
-          image: monci2004/policy-service:1.0
-          imagePullPolicy: Always
+          image: autoinsure/policy-service
+          imagePullPolicy: IfNotPresent
           env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: POSTGRES_PASSWORD
+            - name: DATABASE_URL
+              value: postgresql+asyncpg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/policies
             - name: REDIS_URL
               value: redis://redis:6379/0
+            - name: LOG_LEVEL
+              value: INFO
+            - name: SEED_DEMO_DATA
+              value: "true"
           ports:
             - name: http-rest
               containerPort: 8080
             - name: grpc-policy
               containerPort: 50051
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http-rest
+            periodSeconds: 2
+            failureThreshold: 60
           readinessProbe:
             httpGet:
-              path: /health
-              port: 8080
-            initialDelaySeconds: 5
+              path: /health/ready
+              port: http-rest
             periodSeconds: 10
+            timeoutSeconds: 3
           livenessProbe:
             httpGet:
-              path: /health
-              port: 8080
-            initialDelaySeconds: 10
+              path: /health/live
+              port: http-rest
             periodSeconds: 20
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: policy-service
-  labels:
-    app: policy-service
-spec:
-  # ClusterIP : accessible uniquement en interne dans le cluster Kubernetes (par l'API Gateway)
-  type: ClusterIP
-  selector:
-    app: policy-service
-  ports:
-    # Convention Istio : le nom du port doit commencer par "http-" ou "grpc-"
-    - name: http-rest
-      protocol: TCP
-      port: 8080        # Port REST interne (appelé par api-gateway sur http://policy-service:8080)
-      targetPort: 8080  # Port du conteneur FastAPI
-    - name: grpc-policy
-      protocol: TCP
-      appProtocol: grpc
-      port: 50051       # Port gRPC interne (appelé par claim-service sur policy-service:50051)
-      targetPort: 50051
+            timeoutSeconds: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

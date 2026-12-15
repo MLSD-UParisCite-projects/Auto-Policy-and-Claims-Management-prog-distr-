@@ -3,6 +3,7 @@ from dataclasses import asdict
 from datetime import date
 from typing import List
 
+from sqlalchemy.exc import IntegrityError
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from db.models import PolicyRow
@@ -35,13 +36,14 @@ def demo_policies() -> List[Policy]:
 
 
 async def seed(session: AsyncSession) -> int:
-    created = 0
-    for policy in demo_policies():
-        if await session.get(PolicyRow, policy.policy_id) is None:
-            session.add(PolicyRow(**asdict(policy)))
-            created += 1
-    await session.commit()
-    return created
+    missing = [p for p in demo_policies() if await session.get(PolicyRow, p.policy_id) is None]
+    session.add_all(PolicyRow(**asdict(p)) for p in missing)
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        return 0
+    return len(missing)
 
 
 async def main() -> None:

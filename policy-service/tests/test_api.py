@@ -2,6 +2,8 @@ import io
 import json
 import logging
 
+import pytest
+
 from core.logging import JsonFormatter
 
 PROBLEM_JSON = "application/problem+json"
@@ -95,3 +97,55 @@ def test_request_log_is_json(client):
     assert entry["status"] == 200
     assert entry["service"] == "policy-service"
     assert "duration_ms" in entry
+
+
+def test_liveness(client):
+    assert client.get("/health/live").json() == {"status": "UP"}
+
+
+def test_readiness(client):
+    r = client.get("/health/ready")
+    assert r.status_code == 200
+    assert r.json() == {"status": "UP", "checks": {"database": "UP", "redis": "DISABLED"}}
+
+
+def test_readiness_when_database_is_down(client):
+    from sqlalchemy.ext.asyncio import create_async_engine
+    from sqlmodel.ext.asyncio.session import AsyncSession
+
+    from db.session import get_session
+    from main import app
+
+    dead = create_async_engine("postgresql+asyncpg://x:x@127.0.0.1:1/x")
+
+    async def broken_session():
+        async with AsyncSession(dead) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = broken_session
+    r = client.get("/health/ready")
+    assert r.status_code == 503
+    assert r.headers["content-type"] == "application/problem+json"
+    assert r.json()["type"].endswith("/database-unavailable")
+
+
+def test_version_comes_from_version_file(client):
+    from pathlib import Path
+
+    assert client.get("/health").json()["version"] == (Path(__file__).parent.parent / "VERSION").read_text().strip()
+
+
+@pytest.mark.parametrize("reachable, expected", [(True, "UP"), (False, "DOWN")])
+def test_readiness_reports_redis(client, reachable, expected):
+    from fakeredis import FakeAsyncRedis
+    from redis.asyncio import Redis
+
+    from main import app
+
+    app.state.redis = FakeAsyncRedis() if reachable else Redis.from_url("redis://127.0.0.1:1/0")
+    try:
+        r = client.get("/health/ready")
+    finally:
+        del app.state.redis
+    assert r.status_code == 200
+    assert r.json()["checks"]["redis"] == expected

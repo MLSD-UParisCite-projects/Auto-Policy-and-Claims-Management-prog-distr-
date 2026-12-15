@@ -1,6 +1,6 @@
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from datetime import date
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
 
 @dataclass
@@ -21,14 +21,14 @@ class Policy:
     premium_amount: float = 0.0
 
     # --- Données recommandées pour l'interaction avec les autres microservices ---
-    client_id: Optional[str] = None          # Lien avec un microservice Client / Notification
-    license_plate: Optional[str] = None      # Plaque d'immatriculation unique du véhicule assuré
-    status: str = "ACTIVE"                   # Ex: "ACTIVE", "SUSPENDED", "EXPIRED" (vérifié par le service Sinistres)
-    coverage_type: Optional[str] = None      # Ex: "TIERS", "TOUS_RISQUES"
-    coverage_limit: float = 0.0              # Plafond maximal de remboursement en cas de sinistre
-    deductible: float = 0.0                  # Franchise à déduire lors d'une indemnisation
-    start_date: Optional[date] = None        # Date de début de validité du contrat
-    end_date: Optional[date] = None          # Date de fin de validité du contrat
+    client_id: Optional[str] = None  # Lien avec un microservice Client / Notification
+    license_plate: Optional[str] = None  # Plaque d'immatriculation unique du véhicule assuré
+    status: str = "ACTIVE"  # Ex: "ACTIVE", "SUSPENDED", "EXPIRED" (vérifié par le service Sinistres)
+    coverage_type: Optional[str] = None  # Ex: "TIERS", "TOUS_RISQUES"
+    coverage_limit: float = 0.0  # Plafond maximal de remboursement en cas de sinistre
+    deductible: float = 0.0  # Franchise à déduire lors d'une indemnisation
+    start_date: Optional[date] = None  # Date de début de validité du contrat
+    end_date: Optional[date] = None  # Date de fin de validité du contrat
     vehicle_year: Optional[int] = None
     vehicle_value: Optional[float] = None
     driver_birth_date: Optional[date] = None
@@ -160,4 +160,3 @@ class PolicyBuilder:
 
     def build(self) -> Policy:
         return self._policy
-

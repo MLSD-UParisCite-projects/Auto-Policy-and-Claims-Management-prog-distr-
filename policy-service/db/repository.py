@@ -28,10 +28,20 @@ class PolicyRepository:
             query = query.where(PolicyRow.client_id == client_id)
 
         total = (await self.session.exec(select(func.count()).select_from(query.subquery()))).one()
-        rows = await self.session.exec(
-            query.order_by(PolicyRow.policy_id).offset((page - 1) * size).limit(size)
-        )
+        rows = await self.session.exec(query.order_by(PolicyRow.policy_id).offset((page - 1) * size).limit(size))
         return list(rows.all()), total
+
+    async def stats(self) -> Dict[str, Any]:
+        by_status = (await self.session.exec(select(PolicyRow.status, func.count()).group_by(PolicyRow.status))).all()
+        by_coverage = (
+            await self.session.exec(
+                select(PolicyRow.coverage_type, func.count(), func.coalesce(func.sum(PolicyRow.premium_amount), 0.0))
+                .where(PolicyRow.status == "ACTIVE")
+                .group_by(PolicyRow.coverage_type)
+            )
+        ).all()
+        avg_bonus_malus = (await self.session.exec(select(func.avg(PolicyRow.bonus_malus)))).one()
+        return {"by_status": by_status, "by_coverage": by_coverage, "avg_bonus_malus": avg_bonus_malus}
 
     async def history(self, policy_id: str) -> List[PolicyHistoryRow]:
         rows = await self.session.exec(

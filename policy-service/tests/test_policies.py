@@ -1,3 +1,5 @@
+import pytest
+
 NEW_POLICY = {
     "policyId": "POL-2026-003",
     "clientName": "Ali Ben",
@@ -81,9 +83,7 @@ def test_create_rejects_future_birth_date(client):
 
 def test_update_increments_version(client):
     payload = {k: v for k, v in NEW_POLICY.items() if k != "policyId"}
-    r = client.put(
-        "/policies/POL-2026-001", json={**payload, "premiumAmount": 600}, headers={"If-Match": '"1"'}
-    )
+    r = client.put("/policies/POL-2026-001", json={**payload, "premiumAmount": 600}, headers={"If-Match": '"1"'})
     assert r.status_code == 200
     assert r.headers["ETag"] == '"2"'
     body = r.json()
@@ -122,7 +122,52 @@ def test_validity(client):
 def test_data_survives_new_client(engine, client):
     client.post("/policies", json=NEW_POLICY)
     from fastapi.testclient import TestClient
+
     from main import app
 
     with TestClient(app) as other:
         assert other.get("/policies/POL-2026-003").status_code == 200
+
+
+def test_huge_page_number_is_rejected_not_a_server_error(client):
+    assert client.get("/policies?page=166763693323441368203264").status_code == 422
+
+
+@pytest.mark.parametrize("value", ["000000", "1700000000", "2026-6-1", "15/06/2026"])
+def test_dates_must_be_iso(client, value):
+    assert client.get(f"/policies/POL-2026-001/validity?date={value}").status_code == 422
+    r = client.post("/policies", json={**NEW_POLICY, "startDate": value})
+    assert r.status_code == 422
+
+
+def test_numeric_json_date_is_rejected(client):
+    assert client.post("/policies", json={**NEW_POLICY, "startDate": 0}).status_code == 422
+
+
+def test_openapi_documents_problem_json(client):
+    spec = client.get("/openapi.json").json()
+    responses = spec["paths"]["/policies/{policy_id}"]["put"]["responses"]
+    assert set(responses) >= {"200", "404", "412", "422", "428"}
+    assert list(responses["412"]["content"]) == ["application/problem+json"]
+
+
+def test_policy_id_longer_than_column_is_rejected(client):
+    assert client.post("/policies", json={**NEW_POLICY, "policyId": "P" * 65}).status_code == 422
+
+
+@pytest.mark.parametrize("field, value", [("premiumAmount", False), ("vehicleYear", True), ("vehicleValue", "1e400")])
+def test_numbers_are_not_coerced(client, field, value):
+    assert client.post("/policies", json={**NEW_POLICY, field: value}).status_code == 422
+
+
+@pytest.mark.parametrize("path", ["/policies/POL%00", "/policies/POL%00/validity", "/policies?clientId=CLI%00"])
+def test_nul_bytes_are_rejected(client, path):
+    assert client.get(path).status_code == 422
+
+
+def test_text_with_nul_byte_is_rejected(client):
+    assert client.post("/policies", json={**NEW_POLICY, "clientName": "Ali\u0000"}).status_code == 422
+
+
+def test_absurd_amounts_are_rejected(client):
+    assert client.post("/policies", json={**NEW_POLICY, "premiumAmount": 9e307}).status_code == 422

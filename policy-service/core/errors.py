@@ -1,9 +1,10 @@
 import logging
 from http import HTTPStatus
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -69,9 +70,7 @@ def _field_name(loc: tuple[Any, ...]) -> str:
 
 
 async def problem_error_handler(request: Request, exc: ProblemError) -> JSONResponse:
-    return problem_response(
-        request, exc.status, exc.detail, headers=exc.headers, type_=PROBLEM_BASE_URL + exc.slug
-    )
+    return problem_response(request, exc.status, exc.detail, headers=exc.headers, type_=PROBLEM_BASE_URL + exc.slug)
 
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -89,8 +88,33 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return problem_response(request, 500, "Une erreur interne est survenue.")
 
 
+def problem_responses(*statuses: int) -> Dict[int, Dict[str, Any]]:
+    return {status: {"model": ProblemDetail, "description": HTTPStatus(status).phrase} for status in statuses}
+
+
+def _problem_openapi(app: FastAPI):
+    def openapi() -> Dict[str, Any]:
+        if app.openapi_schema:
+            return app.openapi_schema
+        schema = get_openapi(title=app.title, version=app.version, description=app.description, routes=app.routes)
+        components = schema["components"]["schemas"]
+        problem = {PROBLEM_JSON: {"schema": {"$ref": "#/components/schemas/ProblemDetail"}}}
+        for operations in schema["paths"].values():
+            for operation in operations.values():
+                for code, response in operation.get("responses", {}).items():
+                    if code[0] in "45":
+                        response["content"] = problem
+        components.pop("HTTPValidationError", None)
+        components.pop("ValidationError", None)
+        app.openapi_schema = schema
+        return schema
+
+    return openapi
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ProblemError, problem_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)
+    app.openapi = _problem_openapi(app)

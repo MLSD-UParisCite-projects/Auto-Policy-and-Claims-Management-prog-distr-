@@ -10,6 +10,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from db.models import InboxEventRow, PolicyHistoryRow, PolicyRow, utcnow
 from domain.bonus_malus import Responsibility, apply_claim
+from domain.coverage import is_valid_identifier
 
 CLAIM_STATUS_CHANGED = "com.autoinsure.claim.status_changed"
 
@@ -32,7 +33,9 @@ class ClaimEvent:
 
     @property
     def raises_malus(self) -> bool:
-        return self.type == CLAIM_STATUS_CHANGED and self.data.get("to") == "APPROVED" and self.data.get("atFault") is True
+        return (
+            self.type == CLAIM_STATUS_CHANGED and self.data.get("to") == "APPROVED" and self.data.get("atFault") is True
+        )
 
 
 def parse_event(raw: str) -> Optional[ClaimEvent]:
@@ -43,7 +46,7 @@ def parse_event(raw: str) -> Optional[ClaimEvent]:
     if not isinstance(payload, dict):
         return None
     event_id, event_type, data = payload.get("id"), payload.get("type"), payload.get("data", {})
-    if not isinstance(event_id, str) or not event_id or not isinstance(event_type, str) or not isinstance(data, dict):
+    if not is_valid_identifier(event_id, 128) or not isinstance(event_type, str) or not isinstance(data, dict):
         return None
     return ClaimEvent(id=event_id, type=event_type, data=data)
 
@@ -57,7 +60,7 @@ async def handle_event(session: AsyncSession, raw: str) -> Outcome:
         return Outcome.IGNORED
 
     policy_id = event.data.get("policyId")
-    claim_id = event.data.get("claimId")
+    claim_id = event.data.get("claimId") if is_valid_identifier(event.data.get("claimId")) else None
     try:
         session.add(InboxEventRow(event_id=event.id, event_type=event.type))
         await session.flush()
@@ -67,7 +70,7 @@ async def handle_event(session: AsyncSession, raw: str) -> Outcome:
         return Outcome.DUPLICATE
 
     policy = None
-    if isinstance(policy_id, str):
+    if is_valid_identifier(policy_id):
         result = await session.exec(select(PolicyRow).where(PolicyRow.policy_id == policy_id).with_for_update())
         policy = result.first()
     if policy is None:
@@ -87,10 +90,12 @@ async def handle_event(session: AsyncSession, raw: str) -> Outcome:
             old_value=f"{old:.2f}",
             new_value=f"{new:.2f}",
             reason=f"Sinistre responsable approuvé ({claim_id or 'inconnu'}) : majoration de 25 %.",
-            claim_id=claim_id if isinstance(claim_id, str) else None,
+            claim_id=claim_id,
             event_id=event.id,
         )
     )
     await session.commit()
-    logger.info("bonus-malus updated", extra={"event_id": event.id, "policy_id": policy.policy_id, "old": old, "new": new})
+    logger.info(
+        "bonus-malus updated", extra={"event_id": event.id, "policy_id": policy.policy_id, "old": old, "new": new}
+    )
     return Outcome.APPLIED

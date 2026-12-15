@@ -3,12 +3,12 @@ from datetime import date
 from typing import Optional
 
 import grpc
+from policy.v1 import policy_pb2, policy_pb2_grpc
 
 from db.models import PolicyRow
 from db.repository import PolicyRepository
 from db.session import SessionFactory
-from domain.coverage import coverage_reasons, payable_amount
-from policy.v1 import policy_pb2, policy_pb2_grpc
+from domain.coverage import coverage_reasons, is_valid_identifier, payable_amount
 
 
 def _status(value: Optional[str]) -> int:
@@ -42,8 +42,8 @@ class PolicyServicer(policy_pb2_grpc.PolicyServiceServicer):
         self._session_factory = session_factory
 
     async def _load(self, policy_id: str, context: grpc.aio.ServicerContext) -> PolicyRow:
-        if not policy_id.strip():
-            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "policy_id est obligatoire.")
+        if not is_valid_identifier(policy_id):
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "policy_id est obligatoire (64 caractères max).")
         async with self._session_factory() as session:
             row = await PolicyRepository(session).get(policy_id)
         if row is None:
@@ -66,7 +66,9 @@ class PolicyServicer(policy_pb2_grpc.PolicyServiceServicer):
         return policy_pb2.CheckCoverageResponse(
             covered=not reasons,
             reasons=reasons,
-            payable_amount=0.0 if reasons else payable_amount(request.claimed_amount, row.deductible, row.coverage_limit),
+            payable_amount=0.0
+            if reasons
+            else payable_amount(request.claimed_amount, row.deductible, row.coverage_limit),
             deductible=row.deductible,
             coverage_limit=row.coverage_limit,
             client_id=row.client_id or "",

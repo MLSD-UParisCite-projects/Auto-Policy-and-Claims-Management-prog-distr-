@@ -35,3 +35,8 @@ def test_quote_validation(client):
 def test_quote_rejects_future_vehicle(client):
     r = client.post("/quotes", json={**REQUEST, "vehicleYear": date.today().year + 5})
     assert r.status_code == 422
+
+
+def test_boolean_is_not_a_vehicle_value(client):
+    body = {"coverageType": "TOUS_RISQUES", "vehicleValue": False, "vehicleYear": 2021, "driverAge": 34}
+    assert client.post("/quotes", json=body).status_code == 422

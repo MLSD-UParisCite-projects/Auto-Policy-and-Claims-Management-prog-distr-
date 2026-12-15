@@ -2,9 +2,8 @@ from datetime import date
 
 import pytest
 
-from models.policy import Policy
-
 from domain.coverage import coverage_reasons, payable_amount
+from models.policy import Policy
 
 
 def policy(**overrides):

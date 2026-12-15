@@ -33,7 +33,9 @@ def apply_claim(crm: float, responsibility: Responsibility) -> float:
     return float(_clamp(_round_down(Decimal(str(crm)) * factor)))
 
 
-def annual_update(crm: float, full_claims: int = 0, partial_claims: int = 0, previous_claim_free_years: int = 0) -> float:
+def annual_update(
+    crm: float, full_claims: int = 0, partial_claims: int = 0, previous_claim_free_years: int = 0
+) -> float:
     if full_claims < 0 or partial_claims < 0 or previous_claim_free_years < 0:
         raise ValueError("Les compteurs ne peuvent pas être négatifs.")
 

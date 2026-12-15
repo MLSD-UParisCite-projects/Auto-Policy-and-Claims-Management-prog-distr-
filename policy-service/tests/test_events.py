@@ -15,7 +15,9 @@ from events.handlers import Outcome, handle_event, parse_event
 STREAM, GROUP = "claims.events", "policy-service"
 
 
-def claim_event(event_id=None, policy_id="POL-2026-001", to="APPROVED", at_fault=True, type_="com.autoinsure.claim.status_changed"):
+def claim_event(
+    event_id=None, policy_id="POL-2026-001", to="APPROVED", at_fault=True, type_="com.autoinsure.claim.status_changed"
+):
     return json.dumps(
         {
             "specversion": "1.0",
@@ -122,7 +124,9 @@ def test_other_events_are_ignored(handle, state, raw):
     assert history == [] and inbox == []
 
 
-@pytest.mark.parametrize("raw", [None, "not json", "[]", json.dumps({"type": "x"}), json.dumps({"id": "e", "type": "x", "data": []})])
+@pytest.mark.parametrize(
+    "raw", [None, "not json", "[]", json.dumps({"type": "x"}), json.dumps({"id": "e", "type": "x", "data": []})]
+)
 def test_invalid_events(handle, raw):
     assert parse_event(raw) is None
     assert handle(raw) == Outcome.INVALID
@@ -246,3 +250,15 @@ def test_ensure_group_reraises_other_errors(sessions):
             await consumer_for(redis, sessions).ensure_group()
 
     run_with_redis(scenario)
+
+
+def test_event_with_unsafe_ids_does_not_poison_the_stream(handle, state):
+    assert parse_event(json.dumps({"id": "a\x00b", "type": "x", "data": {}})) is None
+    assert parse_event(json.dumps({"id": "e" * 129, "type": "x", "data": {}})) is None
+    raw = json.loads(claim_event("evt-nul", policy_id="POL\x00"))
+    raw["data"]["claimId"] = "C" * 200
+    assert handle(json.dumps(raw)) == Outcome.POLICY_NOT_FOUND
+    raw = json.loads(claim_event("evt-long-claim"))
+    raw["data"]["claimId"] = "C" * 200
+    assert handle(json.dumps(raw)) == Outcome.APPLIED
+    assert state()[1][0].claim_id is None

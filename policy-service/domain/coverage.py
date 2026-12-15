@@ -26,3 +26,7 @@ def payable_amount(claimed: float, deductible: float, limit: float) -> float:
     if limit > 0:
         amount = min(amount, limit)
     return round(amount, 2)
+
+
+def is_valid_identifier(value: object, max_length: int = 64) -> bool:
+    return isinstance(value, str) and 0 < len(value) <= max_length and "\x00" not in value and bool(value.strip())

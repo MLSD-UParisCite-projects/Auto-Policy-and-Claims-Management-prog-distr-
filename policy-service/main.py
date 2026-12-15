@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
+from controllers.health_controller import router as health_router
 from controllers.policy_controller import router as policy_router
 from controllers.quote_controller import router as quote_router
 from core.errors import register_exception_handlers
@@ -28,13 +29,14 @@ setup_logging(settings.service_name, settings.log_level)
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(app: FastAPI):
     grpc_server = None
     if settings.grpc_enabled:
         grpc_server, _ = await start_grpc_server(new_session, settings.grpc_port)
     redis, consumer_task = None, None
     if settings.events_enabled:
         redis = Redis.from_url(settings.redis_url, decode_responses=True)
+        app.state.redis = redis
         consumer = ClaimEventsConsumer(
             redis,
             new_session,
@@ -64,13 +66,9 @@ app = FastAPI(
 
 register_exception_handlers(app)
 add_request_logging(app, settings.service_name)
+app.include_router(health_router)
 app.include_router(policy_router)
 app.include_router(quote_router)
-
-
-@app.get("/health", tags=["Health"])
-def health_check():
-    return {"status": "UP", "service": settings.service_name, "version": settings.version}
 
 
 if __name__ == "__main__":

@@ -3,11 +3,11 @@ import asyncio
 import grpc
 import pytest
 from grpc_health.v1 import health_pb2, health_pb2_grpc
+from policy.v1 import policy_pb2, policy_pb2_grpc
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from db.models import PolicyRow
 from grpc_api.server import SERVICE_NAME, start_grpc_server
-from policy.v1 import policy_pb2, policy_pb2_grpc
 
 
 @pytest.fixture
@@ -55,7 +55,9 @@ def test_get_policy(call):
 
 
 def test_get_policy_without_optional_fields(call):
-    policy = call(lambda ch: stub(ch).GetPolicy(policy_pb2.GetPolicyRequest(policy_id="POL-2026-002"), timeout=2)).policy
+    policy = call(
+        lambda ch: stub(ch).GetPolicy(policy_pb2.GetPolicyRequest(policy_id="POL-2026-002"), timeout=2)
+    ).policy
     assert policy.coverage_type == policy_pb2.COVERAGE_TYPE_UNSPECIFIED
     assert policy.start_date == ""
     assert policy.license_plate == ""
@@ -105,6 +107,8 @@ def test_suspended_policy_is_not_covered(call, engine):
     "kwargs",
     [
         {"policy_id": "", "incident_date": "2026-06-15"},
+        {"policy_id": "POL\x00", "incident_date": "2026-06-15"},
+        {"policy_id": "P" * 65, "incident_date": "2026-06-15"},
         {"policy_id": "POL-2026-001", "incident_date": "15/06/2026"},
         {"policy_id": "POL-2026-001", "incident_date": "2026-06-15", "claimed_amount": -1},
         {"policy_id": "POL-2026-001", "incident_date": "2026-06-15", "claimed_amount": float("nan")},
@@ -118,7 +122,9 @@ def test_invalid_arguments(call, kwargs):
 def test_check_unknown_policy(call):
     code = error_code(
         call,
-        lambda ch: stub(ch).CheckCoverage(policy_pb2.CheckCoverageRequest(policy_id="NOPE", incident_date="2026-06-15"), timeout=2),
+        lambda ch: stub(ch).CheckCoverage(
+            policy_pb2.CheckCoverageRequest(policy_id="NOPE", incident_date="2026-06-15"), timeout=2
+        ),
     )
     assert code == grpc.StatusCode.NOT_FOUND
 

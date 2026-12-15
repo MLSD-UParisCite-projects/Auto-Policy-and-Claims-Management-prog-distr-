@@ -1,15 +1,18 @@
 import socket
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+VERSION_FILE = Path(__file__).resolve().parent.parent / "VERSION"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     service_name: str = "policy-service"
-    version: str = "1.1.0"
+    version: str = Field(default_factory=lambda: VERSION_FILE.read_text().strip())
     http_port: int = 8080
     grpc_port: int = 50051
     grpc_enabled: bool = True

@@ -22,12 +22,12 @@ RUN pip install -r requirements.txt
 COPY policy-service/ .
 COPY --from=protos /gen/ gen/
 
-RUN chmod +x scripts/start.sh && useradd --create-home --uid 10001 appuser
-USER appuser
+RUN chmod +x scripts/start.sh && groupadd --gid 10001 appuser && useradd --create-home --uid 10001 --gid 10001 appuser
+USER 10001:10001
 
 EXPOSE 8080 50051
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health').status==200 else 1)"
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health/live').status==200 else 1)"
 
 CMD ["scripts/start.sh"]
