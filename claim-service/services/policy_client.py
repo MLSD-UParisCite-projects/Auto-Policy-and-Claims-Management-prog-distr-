@@ -5,8 +5,8 @@ from fastapi import status
 
 from core.errors import ProblemError
 from core.settings import get_settings
+from domain.state_machine import apply_system_transition
 from models.claim import Claim
-from schemas.claim_schema import ClaimStatus
 
 
 def fetch_policy(policy_id: str) -> Optional[Dict[str, Any]]:
@@ -43,12 +43,12 @@ def evaluate_claim_with_policy(claim: Claim, policy_data: Dict[str, Any]) -> Non
     - Vérifie que le statut de la police est ACTIVE.
     - Calcule le montant approuvé (approved_amount) après déduction de la franchise
       et application du plafond de garantie.
+    - Fait évoluer le statut exclusivement via la machine à états (domain/state_machine.py).
     """
     policy_status = (policy_data.get("status") or "").upper()
     if policy_status != "ACTIVE":
-        claim.status = ClaimStatus.REJECTED.value
-        claim.approved_amount = 0.0
-        claim.rejection_reason = f"La police '{claim.policy_id}' n'est pas active (statut actuel : {policy_status})."
+        reason = f"La police '{claim.policy_id}' n'est pas active (statut actuel : {policy_status})."
+        apply_system_transition(claim, "auto_reject", reason=reason)
         return
 
     deductible = float(policy_data.get("deductible") or 0.0)
@@ -59,5 +59,4 @@ def evaluate_claim_with_policy(claim: Claim, policy_data: Dict[str, Any]) -> Non
         net_amount = min(net_amount, coverage_limit)
 
     claim.approved_amount = round(net_amount, 2)
-    claim.status = ClaimStatus.UNDER_REVIEW.value
-    claim.rejection_reason = None
+    apply_system_transition(claim, "auto_review", reason="Police active vérifiée ; dossier transmis à l'instruction.")

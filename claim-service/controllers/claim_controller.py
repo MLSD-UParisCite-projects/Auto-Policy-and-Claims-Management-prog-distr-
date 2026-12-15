@@ -1,9 +1,10 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Header, Query, Response, status
 
 from core.errors import ProblemError, problem_responses
+from domain.state_machine import ClaimEvent, apply, apply_legacy_status, apply_system_transition
 from models.claim import Claim
 from schemas.claim_schema import (
     ClaimCreate,
@@ -11,6 +12,7 @@ from schemas.claim_schema import (
     ClaimStatus,
     ClaimUpdate,
     ClaimWithPolicyResponse,
+    TransitionRequest,
 )
 from services.policy_client import evaluate_claim_with_policy, fetch_policy
 
@@ -30,6 +32,33 @@ def _seed_claims() -> Dict[str, Claim]:
             .status(ClaimStatus.APPROVED.value)
             .incident_date(date(2026, 3, 15))
             .declaration_date(date(2026, 3, 16))
+            .timeline(
+                [
+                    ClaimEvent(
+                        at=datetime(2026, 3, 16, 9, 0, tzinfo=timezone.utc),
+                        actor="customer",
+                        from_status=None,
+                        to_status=ClaimStatus.SUBMITTED,
+                        action="submit",
+                    ),
+                    ClaimEvent(
+                        at=datetime(2026, 3, 16, 9, 0, 1, tzinfo=timezone.utc),
+                        actor="system",
+                        from_status=ClaimStatus.SUBMITTED,
+                        to_status=ClaimStatus.UNDER_REVIEW,
+                        action="auto_review",
+                        reason="Police active vérifiée ; dossier transmis à l'instruction.",
+                    ),
+                    ClaimEvent(
+                        at=datetime(2026, 3, 17, 14, 30, tzinfo=timezone.utc),
+                        actor="claire",
+                        from_status=ClaimStatus.UNDER_REVIEW,
+                        to_status=ClaimStatus.APPROVED,
+                        action="approve",
+                        reason="Dommages conformes au constat.",
+                    ),
+                ]
+            )
             .build()
         ),
         "CLM-2026-002": (
@@ -43,6 +72,25 @@ def _seed_claims() -> Dict[str, Claim]:
             .status(ClaimStatus.UNDER_REVIEW.value)
             .incident_date(date(2026, 4, 10))
             .declaration_date(date(2026, 4, 11))
+            .timeline(
+                [
+                    ClaimEvent(
+                        at=datetime(2026, 4, 11, 10, 0, tzinfo=timezone.utc),
+                        actor="customer",
+                        from_status=None,
+                        to_status=ClaimStatus.SUBMITTED,
+                        action="submit",
+                    ),
+                    ClaimEvent(
+                        at=datetime(2026, 4, 11, 10, 0, 1, tzinfo=timezone.utc),
+                        actor="system",
+                        from_status=ClaimStatus.SUBMITTED,
+                        to_status=ClaimStatus.UNDER_REVIEW,
+                        action="auto_review",
+                        reason="Police active vérifiée ; dossier transmis à l'instruction.",
+                    ),
+                ]
+            )
             .build()
         ),
     }
@@ -81,7 +129,7 @@ def get_all_claims(
     "/{claim_id}",
     response_model=ClaimResponse,
     responses=problem_responses(404),
-    summary="Récupérer un sinistre par son ID",
+    summary="Récupérer un sinistre par son ID (avec sa timeline)",
 )
 def get_claim_by_id(claim_id: str) -> ClaimResponse:
     claim = claims_db.get(claim_id)
@@ -101,7 +149,7 @@ def get_claim_with_policy_details(claim_id: str) -> ClaimWithPolicyResponse:
     if not claim:
         raise ProblemError(status.HTTP_404_NOT_FOUND, "claim-not-found", f"Sinistre '{claim_id}' introuvable.")
     policy_data = fetch_policy(claim.policy_id) if claim.policy_id else None
-    base = ClaimResponse.model_validate(claim).model_dump()
+    base = ClaimResponse.model_validate(claim).model_dump(by_alias=True)
     return ClaimWithPolicyResponse(**base, policy=policy_data)
 
 
@@ -112,7 +160,10 @@ def get_claim_with_policy_details(claim_id: str) -> ClaimWithPolicyResponse:
     responses=problem_responses(404, 409, 422, 503),
     summary="Déclarer un nouveau sinistre",
 )
-def create_claim(payload: ClaimCreate) -> ClaimResponse:
+def create_claim(
+    payload: ClaimCreate,
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+) -> ClaimResponse:
     claim_id = payload.claim_id or _next_claim_id()
     if claim_id in claims_db:
         raise ProblemError(
@@ -139,11 +190,31 @@ def create_claim(payload: ClaimCreate) -> ClaimResponse:
         .assessment_id(payload.assessment_id)
         .incident_date(payload.incident_date)
         .declaration_date(date.today())
-        .status(ClaimStatus.SUBMITTED.value)
         .build()
     )
+    apply_system_transition(claim, "submit", actor=x_user_id or "customer")
     evaluate_claim_with_policy(claim, policy_data)
     claims_db[claim_id] = claim
+    return ClaimResponse.model_validate(claim)
+
+
+@router.post(
+    "/{claim_id}/transitions",
+    response_model=ClaimResponse,
+    responses=problem_responses(403, 404, 409, 422),
+    summary="Faire évoluer le statut d'un sinistre via la machine à états",
+)
+def transition_claim(
+    claim_id: str,
+    payload: TransitionRequest,
+    x_user_role: Optional[str] = Header(None, alias="X-User-Role", description="Rôle : customer, adjuster ou admin"),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id", description="Identifiant de l'utilisateur"),
+) -> ClaimResponse:
+    claim = claims_db.get(claim_id)
+    if not claim:
+        raise ProblemError(status.HTTP_404_NOT_FOUND, "claim-not-found", f"Sinistre '{claim_id}' introuvable.")
+
+    apply(claim, payload.action, actor_role=x_user_role, reason=payload.reason, actor=x_user_id)
     return ClaimResponse.model_validate(claim)
 
 
@@ -176,9 +247,10 @@ def update_claim(claim_id: str, payload: ClaimUpdate) -> ClaimResponse:
         .assessment_id(payload.assessment_id)
         .incident_date(payload.incident_date)
         .declaration_date(existing.declaration_date)
-        .status(ClaimStatus.SUBMITTED.value)
+        .timeline(existing.timeline)
         .build()
     )
+    apply_system_transition(updated, "submit", reason="Mise à jour du sinistre.")
     evaluate_claim_with_policy(updated, policy_data)
     claims_db[claim_id] = updated
     return ClaimResponse.model_validate(updated)
@@ -188,19 +260,22 @@ def update_claim(claim_id: str, payload: ClaimUpdate) -> ClaimResponse:
     "/{claim_id}/status",
     response_model=ClaimResponse,
     responses=problem_responses(404, 422),
-    summary="Modifier le statut d'un sinistre",
+    deprecated=True,
+    summary="[Déprécié] Modifier le statut d'un sinistre — utiliser POST /claims/{claim_id}/transitions",
 )
 def update_claim_status(
     claim_id: str,
+    response: Response,
     new_status: ClaimStatus = Query(..., alias="status", description="Nouveau statut du sinistre"),
     rejection_reason: Optional[str] = Query(None, alias="rejectionReason", description="Motif en cas de rejet"),
 ) -> ClaimResponse:
     claim = claims_db.get(claim_id)
     if not claim:
         raise ProblemError(status.HTTP_404_NOT_FOUND, "claim-not-found", f"Sinistre '{claim_id}' introuvable.")
-    claim.status = new_status.value
-    if rejection_reason is not None:
-        claim.rejection_reason = rejection_reason
+
+    response.headers["Deprecation"] = "true"
+    response.headers["Link"] = f'</claims/{claim_id}/transitions>; rel="successor-version"'
+    apply_legacy_status(claim, new_status, reason=rejection_reason)
     return ClaimResponse.model_validate(claim)
 
 

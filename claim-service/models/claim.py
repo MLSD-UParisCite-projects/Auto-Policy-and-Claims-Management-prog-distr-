@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from schemas.claim_schema import ClaimStatus
 
@@ -25,6 +25,7 @@ class Claim:
     incident_date: Optional[date] = None
     declaration_date: date = field(default_factory=date.today)
     rejection_reason: Optional[str] = None
+    timeline: List[Any] = field(default_factory=list)
 
     @staticmethod
     def builder() -> "ClaimBuilder":
@@ -43,6 +44,17 @@ class Claim:
             "incidentDate": self.incident_date.isoformat() if self.incident_date else None,
             "declarationDate": self.declaration_date.isoformat() if self.declaration_date else None,
             "rejectionReason": self.rejection_reason,
+            "timeline": [
+                {
+                    "at": e.at.isoformat(),
+                    "actor": e.actor,
+                    "from": e.from_status.value if e.from_status else None,
+                    "to": e.to_status.value,
+                    "action": e.action,
+                    "reason": e.reason,
+                }
+                for e in self.timeline
+            ],
         }
 
 
@@ -94,6 +106,10 @@ class ClaimBuilder:
 
     def rejection_reason(self, value: Optional[str]) -> "ClaimBuilder":
         self._claim.rejection_reason = value
+        return self
+
+    def timeline(self, value: List[Any]) -> "ClaimBuilder":
+        self._claim.timeline = list(value)
         return self
 
     def build(self) -> Claim:

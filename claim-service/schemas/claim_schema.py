@@ -1,7 +1,7 @@
 import re
-from datetime import date
+from datetime import date, datetime
 from enum import Enum
-from typing import Annotated, Any, Dict, Literal, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
@@ -39,6 +39,15 @@ class CamelModel(BaseModel):
         from_attributes=True,
         use_enum_values=True,
     )
+
+
+class ClaimEventResponse(CamelModel):
+    at: datetime
+    actor: str
+    from_status: Optional[ClaimStatus] = Field(None, alias="from")
+    to_status: ClaimStatus = Field(..., alias="to")
+    action: str
+    reason: Optional[str] = None
 
 
 class ClaimFields(CamelModel):
@@ -94,6 +103,7 @@ class ClaimResponse(CamelModel):
     incident_date: date
     declaration_date: date
     rejection_reason: Optional[str] = None
+    timeline: List[ClaimEventResponse] = Field(default_factory=list)
 
 
 class ClaimWithPolicyResponse(ClaimResponse):
@@ -102,4 +112,4 @@ class ClaimWithPolicyResponse(ClaimResponse):
 
 class TransitionRequest(CamelModel):
     action: Literal["approve", "reject", "request_info", "provide_info", "mark_paid"]
-    reason: Optional[str] = Field(None, min_length=1, max_length=1000, pattern=NO_NUL)
+    reason: Optional[str] = Field(None, max_length=1000, pattern=NO_NUL)

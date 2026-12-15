@@ -1,6 +1,7 @@
 from .claim_schema import (
     CamelModel,
     ClaimCreate,
+    ClaimEventResponse,
     ClaimResponse,
     ClaimStatus,
     ClaimUpdate,
@@ -11,6 +12,7 @@ from .claim_schema import (
 __all__ = [
     "CamelModel",
     "ClaimCreate",
+    "ClaimEventResponse",
     "ClaimResponse",
     "ClaimStatus",
     "ClaimUpdate",

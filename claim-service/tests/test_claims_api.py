@@ -140,11 +140,91 @@ def test_update_patch_delete_claim(client, monkeypatch):
 
     patch_resp = client.patch("/claims/CLM-2026-001/status", params={"status": "APPROVED"})
     assert patch_resp.status_code == 200
+    assert patch_resp.headers.get("Deprecation") == "true"
     assert patch_resp.json()["status"] == "APPROVED"
 
     del_resp = client.delete("/claims/CLM-2026-001")
     assert del_resp.status_code == 204
     assert client.get("/claims/CLM-2026-001").status_code == 404
+
+
+def test_get_claim_includes_timeline(client):
+    resp = client.get("/claims/CLM-2026-001")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["timeline"]) == 3
+    assert body["timeline"][0]["from"] is None
+    assert body["timeline"][0]["to"] == "SUBMITTED"
+    assert body["timeline"][-1]["to"] == "APPROVED"
+
+
+def test_transitions_endpoint_full_flow_and_errors(client):
+    # Wrong role -> 403
+    r_403 = client.post(
+        "/claims/CLM-2026-002/transitions",
+        json={"action": "approve"},
+        headers={"X-User-Role": "customer"},
+    )
+    assert r_403.status_code == 403
+    assert r_403.headers["content-type"].startswith(PROBLEM_JSON)
+
+    # Reject without reason -> 422
+    r_422 = client.post(
+        "/claims/CLM-2026-002/transitions",
+        json={"action": "reject"},
+        headers={"X-User-Role": "adjuster"},
+    )
+    assert r_422.status_code == 422
+    assert r_422.headers["content-type"].startswith(PROBLEM_JSON)
+
+    # Invalid transition (mark_paid from UNDER_REVIEW) -> 409
+    r_409 = client.post(
+        "/claims/CLM-2026-002/transitions",
+        json={"action": "mark_paid"},
+        headers={"X-User-Role": "admin"},
+    )
+    assert r_409.status_code == 409
+    assert r_409.headers["content-type"].startswith(PROBLEM_JSON)
+
+    # Valid workflow: request_info -> provide_info -> approve -> mark_paid
+    r1 = client.post(
+        "/claims/CLM-2026-002/transitions",
+        json={"action": "request_info", "reason": "Ajouter une photo du pare-brise"},
+        headers={"X-User-Role": "adjuster", "X-User-Id": "claire"},
+    )
+    assert r1.status_code == 200
+    assert r1.json()["status"] == "INFO_REQUESTED"
+
+    r2 = client.post(
+        "/claims/CLM-2026-002/transitions",
+        json={"action": "provide_info", "reason": "Photo envoyée"},
+        headers={"X-User-Role": "customer", "X-User-Id": "jean"},
+    )
+    assert r2.status_code == 200
+    assert r2.json()["status"] == "UNDER_REVIEW"
+
+    r3 = client.post(
+        "/claims/CLM-2026-002/transitions",
+        json={"action": "approve"},
+        headers={"X-User-Role": "adjuster", "X-User-Id": "claire"},
+    )
+    assert r3.status_code == 200
+    assert r3.json()["status"] == "APPROVED"
+
+    r4 = client.post(
+        "/claims/CLM-2026-002/transitions",
+        json={"action": "mark_paid"},
+        headers={"X-User-Role": "admin", "X-User-Id": "admin"},
+    )
+    assert r4.status_code == 200
+    body = r4.json()
+    assert body["status"] == "PAID"
+    assert [e["action"] for e in body["timeline"][-4:]] == [
+        "request_info",
+        "provide_info",
+        "approve",
+        "mark_paid",
+    ]
 
 
 def test_unhandled_exception_returns_500_problem_json_without_stacktrace(client, monkeypatch):
