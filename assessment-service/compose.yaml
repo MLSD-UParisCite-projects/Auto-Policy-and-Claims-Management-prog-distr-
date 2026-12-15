@@ -1,0 +1,30 @@
+services:
+  assessment-service:
+    build: .
+    image: assessment-service:dev
+    ports:
+      - "8082:8082"
+    environment:
+      LOG_LEVEL: INFO
+      AI_MODE: mock
+      DATABASE_URL: postgresql+asyncpg://assessment:assessment@assessment-db:5432/assessments
+    depends_on:
+      assessment-db:
+        condition: service_healthy
+
+  assessment-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: assessment
+      POSTGRES_PASSWORD: assessment
+      POSTGRES_DB: assessments
+    volumes:
+      - assessment-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assessment -d assessments"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  assessment-db-data:

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: assessment-service
+  labels:
+    app: assessment-service
+spec:
+  type: ClusterIP
+  selector:
+    app: assessment-service
+  ports:
+    - name: http-rest
+      protocol: TCP
+      port: 8082
+      targetPort: http-rest
