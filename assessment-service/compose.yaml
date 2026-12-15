@@ -1,6 +1,8 @@
 services:
   assessment-service:
-    build: .
+    build:
+      context: ..
+      dockerfile: assessment-service/Dockerfile
     image: assessment-service:dev
     ports:
       - "8082:8082"
@@ -12,7 +14,10 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      POLICY_GRPC_TARGET: ${POLICY_GRPC_TARGET:-host.docker.internal:50051}
       DATABASE_URL: postgresql+asyncpg://assessment:assessment@assessment-db:5432/assessments
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       assessment-db:
         condition: service_healthy

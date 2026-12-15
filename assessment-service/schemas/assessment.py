@@ -1,11 +1,21 @@
+from datetime import date
 from enum import Enum
-from typing import List, Literal, Optional
+from typing import Annotated, Any, List, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, BeforeValidator, ConfigDict
 from pydantic.alias_generators import to_camel
 
 NO_NUL = r"^[^\x00]*$"
+
+
+def _iso_date_only(value: Any) -> Any:
+    if isinstance(value, date) or (isinstance(value, str) and len(value) == 10 and value[4] == "-" and value[7] == "-"):
+        return value
+    raise ValueError("date attendue au format AAAA-MM-JJ")
+
+
+IsoDate = Annotated[date, BeforeValidator(_iso_date_only)]
 
 
 class CamelModel(BaseModel):
@@ -57,6 +67,28 @@ class DamageAssessment(CamelModel):
     summary: str
 
 
+class FraudLevel(str, Enum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+
+
+class TopFeature(CamelModel):
+    name: str
+    value: float
+    typical: float
+    deviation: float
+
+
+class FraudAssessment(CamelModel):
+    score: float
+    level: FraudLevel
+    ml_score: float
+    reasons: List[str]
+    top_features: List[TopFeature]
+    model_version: str
+
+
 class AiAudit(CamelModel):
     provider: str
     model: str
@@ -71,4 +103,5 @@ class AssessmentResponse(CamelModel):
     assessment_id: UUID
     status: Literal["COMPLETED"]
     assessment: DamageAssessment
+    fraud: Optional[FraudAssessment] = None
     ai: AiAudit

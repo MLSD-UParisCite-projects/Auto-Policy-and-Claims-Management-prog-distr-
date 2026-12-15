@@ -1,6 +1,7 @@
 [run]
 concurrency = greenlet, thread
 omit =
+    gen/*
     tests/*
     migrations/*
 

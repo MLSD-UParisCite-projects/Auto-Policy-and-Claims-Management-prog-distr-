@@ -1,19 +1,31 @@
-FROM python:3.11-slim
+FROM python:3.12-slim AS protos
+
+RUN pip install --no-cache-dir --disable-pip-version-check grpcio-tools==1.86.0
+COPY protos/ /protos/
+RUN mkdir /gen && python -m grpc_tools.protoc -I /protos \
+      --python_out=/gen --grpc_python_out=/gen --pyi_out=/gen \
+      /protos/policy/v1/policy.proto
+
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    MALLOC_ARENA_MAX=2
+    MALLOC_ARENA_MAX=2 \
+    PYTHONPATH=/app/gen
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY assessment-service/requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY . .
+COPY assessment-service/ .
+COPY --from=protos /gen/ gen/
 
-RUN chmod +x scripts/start.sh && groupadd --gid 10001 appuser && useradd --create-home --uid 10001 --gid 10001 appuser
+RUN python -m fraud.train \
+    && chmod +x scripts/start.sh \
+    && groupadd --gid 10001 appuser && useradd --create-home --uid 10001 --gid 10001 appuser
 USER 10001:10001
 
 EXPOSE 8082

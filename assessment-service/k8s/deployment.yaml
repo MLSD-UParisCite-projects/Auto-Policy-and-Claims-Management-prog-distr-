@@ -59,6 +59,8 @@ spec:
                   name: ai-api-keys
                   key: GEMINI_API_KEY
                   optional: true
+            - name: POLICY_GRPC_TARGET
+              value: policy-service:50051
             - name: LOG_LEVEL
               value: INFO
           envFrom:

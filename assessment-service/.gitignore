@@ -4,3 +4,5 @@
 htmlcov/
 .schemathesis/
 .env
+fraud/model.joblib
+gen/

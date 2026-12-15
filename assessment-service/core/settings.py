@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     max_photo_bytes: int = 5 * 1024 * 1024
     max_image_side: int = 1568
     image_workers: int = 1
+    policy_grpc_target: str = "localhost:50051"
+    policy_timeout_seconds: float = 2.0
+    timezone: str = "Europe/Paris"
 
 
 @lru_cache

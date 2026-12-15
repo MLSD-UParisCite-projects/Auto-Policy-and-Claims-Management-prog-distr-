@@ -6,8 +6,12 @@ from .assessment import (
     CarPart,
     DamageAssessment,
     DamagedPart,
+    FraudAssessment,
+    FraudLevel,
+    IsoDate,
     RepairAction,
     Severity,
+    TopFeature,
 )
 
 __all__ = [
@@ -18,6 +22,10 @@ __all__ = [
     "CarPart",
     "DamageAssessment",
     "DamagedPart",
+    "FraudAssessment",
+    "FraudLevel",
+    "IsoDate",
     "RepairAction",
     "Severity",
+    "TopFeature",
 ]

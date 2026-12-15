@@ -3,12 +3,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from ai import build_assessor
+from clients.policy_client import PolicyClient
 from controllers.assessment_controller import router as assessment_router
 from controllers.health_controller import router as health_router
 from core.errors import register_exception_handlers
 from core.logging import add_request_logging, setup_logging
 from core.settings import get_settings
 from db.session import dispose_engine
+from fraud.score import load_scorer
 
 settings = get_settings()
 setup_logging(settings.service_name, settings.log_level)
@@ -17,7 +19,10 @@ setup_logging(settings.service_name, settings.log_level)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.assessor = build_assessor(settings)
+    app.state.fraud_scorer = load_scorer()
+    app.state.policy_client = PolicyClient(settings.policy_grpc_target, settings.policy_timeout_seconds)
     yield
+    await app.state.policy_client.close()
     await dispose_engine()
 
 

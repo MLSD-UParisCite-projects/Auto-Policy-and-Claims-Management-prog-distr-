@@ -1,10 +1,11 @@
 line-length = 120
-target-version = "py311"
-extend-exclude = ["migrations/versions"]
+target-version = "py312"
+extend-exclude = ["gen", "migrations/versions"]
 
 [lint]
 select = ["E", "F", "I", "B"]
 ignore = ["B008"]
 
 [lint.isort]
-known-first-party = ["ai", "controllers", "core", "db", "domain", "schemas", "scripts"]
+known-first-party = ["ai", "clients", "controllers", "core", "db", "domain", "fraud", "schemas", "scripts"]
+known-third-party = ["policy"]
