@@ -7,6 +7,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import SQLModel
 
+import db.models  # noqa: F401
 from core.settings import get_settings
 
 config = context.config

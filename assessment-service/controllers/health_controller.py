@@ -1,6 +1,6 @@
 import asyncio
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import text
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -29,9 +29,11 @@ async def live():
     summary="Le service peut recevoir du trafic (readiness probe)",
     responses=problem_responses(503),
 )
-async def ready(session: AsyncSession = Depends(get_session)):
+async def ready(request: Request, session: AsyncSession = Depends(get_session)):
     try:
         await asyncio.wait_for(session.exec(text("SELECT 1")), CHECK_TIMEOUT)
     except Exception:
         raise ProblemError(503, "database-unavailable", "La base de données est injoignable.") from None
-    return {"status": "UP", "checks": {"database": "UP"}}
+    if not request.app.state.photo_store.is_writable():
+        raise ProblemError(503, "photo-storage-unavailable", "Le stockage des photos est inaccessible.")
+    return {"status": "UP", "checks": {"database": "UP", "photoStorage": "UP"}}

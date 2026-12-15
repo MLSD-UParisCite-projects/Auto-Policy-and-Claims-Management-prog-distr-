@@ -16,6 +16,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       POLICY_GRPC_TARGET: ${POLICY_GRPC_TARGET:-host.docker.internal:50051}
       DATABASE_URL: postgresql+asyncpg://assessment:assessment@assessment-db:5432/assessments
+    volumes:
+      - assessment-photos:/data/photos
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -38,3 +40,4 @@ services:
 
 volumes:
   assessment-db-data:
+  assessment-photos:

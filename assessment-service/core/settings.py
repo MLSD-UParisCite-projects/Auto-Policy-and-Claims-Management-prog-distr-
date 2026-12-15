@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     policy_grpc_target: str = "localhost:50051"
     policy_timeout_seconds: float = 2.0
     timezone: str = "Europe/Paris"
+    photos_dir: Path = Path("data/photos")
 
 
 @lru_cache

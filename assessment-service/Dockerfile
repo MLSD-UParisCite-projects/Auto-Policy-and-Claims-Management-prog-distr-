@@ -13,7 +13,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     MALLOC_ARENA_MAX=2 \
-    PYTHONPATH=/app/gen
+    PYTHONPATH=/app/gen \
+    PHOTOS_DIR=/data/photos
 
 WORKDIR /app
 
@@ -25,7 +26,8 @@ COPY --from=protos /gen/ gen/
 
 RUN python -m fraud.train \
     && chmod +x scripts/start.sh \
-    && groupadd --gid 10001 appuser && useradd --create-home --uid 10001 --gid 10001 appuser
+    && groupadd --gid 10001 appuser && useradd --create-home --uid 10001 --gid 10001 appuser \
+    && mkdir -p /data/photos && chown 10001:10001 /data/photos
 USER 10001:10001
 
 EXPOSE 8082

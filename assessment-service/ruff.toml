@@ -7,5 +7,5 @@ select = ["E", "F", "I", "B"]
 ignore = ["B008"]
 
 [lint.isort]
-known-first-party = ["ai", "clients", "controllers", "core", "db", "domain", "fraud", "schemas", "scripts"]
+known-first-party = ["ai", "clients", "controllers", "core", "db", "domain", "fraud", "schemas", "scripts", "storage"]
 known-third-party = ["policy"]

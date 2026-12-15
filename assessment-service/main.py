@@ -11,6 +11,7 @@ from core.logging import add_request_logging, setup_logging
 from core.settings import get_settings
 from db.session import dispose_engine
 from fraud.score import load_scorer
+from storage.photos import PhotoStore
 
 settings = get_settings()
 setup_logging(settings.service_name, settings.log_level)
@@ -21,6 +22,8 @@ async def lifespan(app: FastAPI):
     app.state.assessor = build_assessor(settings)
     app.state.fraud_scorer = load_scorer()
     app.state.policy_client = PolicyClient(settings.policy_grpc_target, settings.policy_timeout_seconds)
+    app.state.photo_store = PhotoStore(settings.photos_dir)
+    app.state.photo_store.ensure_ready()
     yield
     await app.state.policy_client.close()
     await dispose_engine()

@@ -28,6 +28,8 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -106,7 +108,12 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: photos
+              mountPath: /data/photos
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 256Mi
+        - name: photos
+          persistentVolumeClaim:
+            claimName: assessment-photos

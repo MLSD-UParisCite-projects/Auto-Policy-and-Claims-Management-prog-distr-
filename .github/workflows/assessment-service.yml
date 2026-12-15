@@ -1,0 +1,166 @@
+name: assessment-service
+
+on:
+  pull_request:
+    paths:
+      - "assessment-service/**"
+      - "protos/**"
+      - ".github/workflows/assessment-service.yml"
+  push:
+    branches: [main]
+    paths:
+      - "assessment-service/**"
+      - "protos/**"
+      - ".github/workflows/assessment-service.yml"
+
+concurrency:
+  group: assessment-service-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: assessment-service
+
+env:
+  IMAGE: autoinsure/assessment-service
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - run: pip install ruff==0.17.7
+
+      - name: Ruff
+        run: |
+          ruff check --output-format=github .
+          ruff format --check .
+
+      - name: Manifests pin the current version
+        run: |
+          grep -qx "    newTag: $(cat VERSION)" k8s/kustomization.yaml
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: assessment
+          POSTGRES_PASSWORD: assessment
+          POSTGRES_DB: assessments
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U assessment -d assessments"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://assessment:assessment@localhost:5432/assessments
+      TEST_DATABASE_URL: postgresql+asyncpg://assessment:assessment@localhost:5432/assessments
+      AI_MODE: mock
+      PHOTOS_DIR: /tmp/assessment-photos
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: assessment-service/requirements*.txt
+
+      - run: pip install -r requirements-dev.txt
+
+      - name: Generate gRPC code
+        run: scripts/gen_proto.sh
+
+      - name: Migrations match the models
+        run: |
+          alembic upgrade head
+          alembic check
+
+      - name: Train the fraud model
+        run: python -m fraud.train
+
+      - name: Tests
+        run: pytest --cov=. --cov-fail-under=90
+
+      - name: Start the service
+        env:
+          PYTHONPATH: gen
+          LOG_LEVEL: WARNING
+        run: |
+          nohup uvicorn main:app --port 8082 --no-access-log > uvicorn.log 2>&1 &
+          for _ in $(seq 30); do curl -sf localhost:8082/health/ready && exit 0; sleep 1; done
+          cat uvicorn.log
+          exit 1
+
+      - name: Schemathesis
+        run: >-
+          schemathesis run http://localhost:8082/openapi.json
+          --checks all --exclude-checks positive_data_acceptance
+          --max-examples 100
+
+      - name: No server errors during the API tests
+        if: always()
+        run: |
+          cat uvicorn.log
+          ! grep -q '"unhandled_error"' uvicorn.log
+
+  image:
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version
+        id: version
+        run: echo "value=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build image for scanning
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: assessment-service/Dockerfile
+          load: true
+          tags: assessment-service:scan
+          cache-from: type=gha,scope=assessment-service
+          cache-to: type=gha,mode=max,scope=assessment-service
+
+      - name: Trivy scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: assessment-service:scan
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push (amd64 + arm64)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: assessment-service/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:${{ steps.version.outputs.value }}
+          cache-from: type=gha,scope=assessment-service

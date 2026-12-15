@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from enum import Enum
 from typing import Annotated, Any, List, Literal, Optional
 from uuid import UUID
@@ -105,3 +105,27 @@ class AssessmentResponse(CamelModel):
     assessment: DamageAssessment
     fraud: Optional[FraudAssessment] = None
     ai: AiAudit
+
+
+class AssessmentDetails(CamelModel):
+    assessment: DamageAssessment
+    fraud: Optional[FraudAssessment] = None
+    ai: AiAudit
+
+
+class AssessmentSummary(CamelModel):
+    assessment_id: UUID
+    policy_id: Optional[str] = None
+    client_id: Optional[str] = None
+    created_at: datetime
+    severity: Severity
+    cost_min: float
+    cost_max: float
+    ai_consistent: bool
+    needs_human_review: bool
+    fraud_score: Optional[float] = None
+    fraud_level: Optional[FraudLevel] = None
+    reasons: List[str]
+    summary: str
+    photo_count: int
+    details: AssessmentDetails

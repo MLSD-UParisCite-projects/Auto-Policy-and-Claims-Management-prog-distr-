@@ -1,7 +1,9 @@
 from .assessment import (
     NO_NUL,
     AiAudit,
+    AssessmentDetails,
     AssessmentResponse,
+    AssessmentSummary,
     CamelModel,
     CarPart,
     DamageAssessment,
@@ -17,7 +19,9 @@ from .assessment import (
 __all__ = [
     "NO_NUL",
     "AiAudit",
+    "AssessmentDetails",
     "AssessmentResponse",
+    "AssessmentSummary",
     "CamelModel",
     "CarPart",
     "DamageAssessment",

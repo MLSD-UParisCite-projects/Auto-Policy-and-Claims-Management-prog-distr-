@@ -35,7 +35,7 @@ def test_health_endpoints(client):
     assert body["version"] == open("VERSION").read().strip()
     assert body["aiMode"] == "mock"
     assert client.get("/health/live").json() == {"status": "UP"}
-    assert client.get("/health/ready").json() == {"status": "UP", "checks": {"database": "UP"}}
+    assert client.get("/health/ready").json() == {"status": "UP", "checks": {"database": "UP", "photoStorage": "UP"}}
 
 
 def test_ready_returns_503_when_database_is_down(client):

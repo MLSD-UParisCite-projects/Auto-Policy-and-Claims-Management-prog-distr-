@@ -1,6 +1,6 @@
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 import joblib
 import numpy as np
@@ -90,12 +90,16 @@ class FraudScorer:
         ]
 
     def score(
-        self, context: ClaimContext, assessment: DamageAssessment, fallback_reason: Optional[str] = None
+        self,
+        context: ClaimContext,
+        assessment: DamageAssessment,
+        fallback_reason: Optional[str] = None,
+        extra_reasons: Sequence[str] = (),
     ) -> FraudAssessment:
         usable = ai_is_usable(assessment, fallback_reason)
         features = build_features(context, assessment, usable)
         ml = self.ml_score(features)
-        reasons = red_flags(context, assessment, usable)
+        reasons = red_flags(context, assessment, usable) + list(extra_reasons)
         score = round(ML_WEIGHT * ml + RULES_WEIGHT * min(1.0, len(reasons) * FLAG_WEIGHT), 3)
         return FraudAssessment(
             score=score,
