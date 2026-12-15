@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import List, Literal
+from typing import List, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -57,7 +57,18 @@ class DamageAssessment(CamelModel):
     summary: str
 
 
+class AiAudit(CamelModel):
+    provider: str
+    model: str
+    prompt_version: str
+    input_tokens: int
+    output_tokens: int
+    latency_ms: float
+    fallback_reason: Optional[str] = None
+
+
 class AssessmentResponse(CamelModel):
     assessment_id: UUID
     status: Literal["COMPLETED"]
     assessment: DamageAssessment
+    ai: AiAudit

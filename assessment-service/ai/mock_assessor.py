@@ -2,6 +2,8 @@ import hashlib
 import unicodedata
 from typing import List, Sequence, Tuple
 
+from ai.base import AssessmentOutcome
+from ai.prompts import PROMPT_VERSION
 from domain.assessment import normalize, worst_severity
 from domain.costs import GLASS_PARTS, estimate_cost
 from domain.images import PreparedImage
@@ -84,9 +86,9 @@ def _seed(images: Sequence[PreparedImage], description: str) -> int:
 
 
 class MockAssessor:
-    model_name = "mock"
+    provider = "mock"
 
-    async def assess(self, images: Sequence[PreparedImage], description: str) -> DamageAssessment:
+    async def assess(self, images: Sequence[PreparedImage], description: str) -> AssessmentOutcome:
         seed = _seed(images, description)
         text = _fold(description)
         severity = _severity(text, seed)
@@ -110,4 +112,4 @@ class MockAssessor:
             needs_human_review=overall == Severity.SEVERE or bool(issues),
             summary=f"Dégâts {SEVERITY_LABELS[overall]} sur : {labels}. Coût estimé entre {low:.0f} € et {high:.0f} €.",
         )
-        return normalize(assessment)
+        return AssessmentOutcome(normalize(assessment), self.provider, "mock", PROMPT_VERSION)

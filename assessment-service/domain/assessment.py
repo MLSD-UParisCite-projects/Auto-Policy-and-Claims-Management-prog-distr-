@@ -38,3 +38,19 @@ def normalize(assessment: DamageAssessment) -> DamageAssessment:
             "needs_human_review": needs_review,
         }
     )
+
+
+def needs_review_fallback() -> DamageAssessment:
+    return DamageAssessment(
+        is_vehicle_photo=True,
+        damaged_parts=[],
+        overall_severity=Severity.MINOR,
+        estimated_cost_min_eur=0,
+        estimated_cost_max_eur=0,
+        consistent_with_description=True,
+        inconsistencies=[],
+        image_quality_issues=[],
+        confidence=0,
+        needs_human_review=True,
+        summary="L'analyse automatique de vos photos n'a pas pu aboutir. Un expert va les examiner.",
+    )

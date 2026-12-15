@@ -43,6 +43,7 @@ def setup_logging(service: str, level: str = "INFO") -> None:
         logger.setLevel(level)
         logger.propagate = False
     logging.getLogger("uvicorn.access").disabled = True
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
 
 
 def add_request_logging(app: FastAPI, service: str) -> None:

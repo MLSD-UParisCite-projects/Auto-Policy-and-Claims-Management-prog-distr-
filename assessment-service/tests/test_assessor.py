@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from ai import MockAssessor, get_assessor
+from ai import MockAssessor
 from domain.assessment import normalize, worst_severity
 from domain.costs import PART_COSTS, estimate_cost
 from domain.images import PreparedImage
@@ -15,7 +15,7 @@ def image(sha="a" * 64, issues=()):
 
 
 def assess(description, images=None):
-    return asyncio.run(MockAssessor().assess(images or [image()], description))
+    return asyncio.run(MockAssessor().assess(images or [image()], description)).assessment
 
 
 def parts(result):
@@ -74,8 +74,9 @@ def test_mock_output_is_always_valid(description):
     assert 0 <= result.estimated_cost_min_eur <= result.estimated_cost_max_eur
 
 
-def test_get_assessor_returns_mock():
-    assert get_assessor().model_name == "mock"
+def test_mock_outcome_metadata():
+    outcome = asyncio.run(MockAssessor().assess([image()], "x"))
+    assert (outcome.provider, outcome.model, outcome.fallback_reason) == ("mock", "mock", None)
 
 
 def base(**overrides):

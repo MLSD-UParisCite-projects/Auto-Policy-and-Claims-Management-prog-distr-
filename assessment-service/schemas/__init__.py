@@ -1,5 +1,6 @@
 from .assessment import (
     NO_NUL,
+    AiAudit,
     AssessmentResponse,
     CamelModel,
     CarPart,
@@ -11,6 +12,7 @@ from .assessment import (
 
 __all__ = [
     "NO_NUL",
+    "AiAudit",
     "AssessmentResponse",
     "CamelModel",
     "CarPart",

@@ -2,8 +2,11 @@ import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from ai import AssessmentOutcome
+from ai.prompts import PROMPT_VERSION
 from core.settings import get_settings
 from db.session import get_session
+from domain.assessment import needs_review_fallback
 from main import app
 from tests.conftest import make_image
 
@@ -49,6 +52,7 @@ def test_create_assessment_returns_camel_case(client):
     body = response.json()
     assert body["status"] == "COMPLETED"
     assert len(body["assessmentId"]) == 36
+    assert set(body) == {"assessmentId", "status", "assessment", "ai"}
     assessment = body["assessment"]
     assert set(assessment) == {
         "isVehiclePhoto",
@@ -145,3 +149,39 @@ def test_request_id_is_echoed(client):
 
 def test_unknown_route_is_problem_json(client):
     assert_problem(client.get("/nope"), 404)
+
+
+def test_response_carries_ai_audit(client):
+    ai = post(client, [make_image()]).json()["ai"]
+    assert ai["provider"] == "mock" and ai["model"] == "mock"
+    assert ai["promptVersion"] == PROMPT_VERSION
+    assert ai["latencyMs"] >= 0
+    assert ai["fallbackReason"] is None
+
+
+def test_provider_failure_still_returns_an_assessment(client):
+    class Failing:
+        provider = "claude"
+
+        async def assess(self, images, description):
+            return AssessmentOutcome(
+                needs_review_fallback(), "claude", "claude-opus-5-5", PROMPT_VERSION, 0, 0, "refusal"
+            )
+
+    previous = app.state.assessor
+    app.state.assessor = Failing()
+    try:
+        body = post(client, [make_image()]).json()
+    finally:
+        app.state.assessor = previous
+    assert body["status"] == "COMPLETED"
+    assert body["assessment"]["needsHumanReview"] is True
+    assert body["ai"] == {
+        "provider": "claude",
+        "model": "claude-opus-5-5",
+        "promptVersion": PROMPT_VERSION,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "latencyMs": body["ai"]["latencyMs"],
+        "fallbackReason": "refusal",
+    }

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: assessment-ai-config
+  labels:
+    app: assessment-service
+data:
+  AI_MODE: mock
+  CLAUDE_MODEL: claude-opus-5-5
+  CLAUDE_EFFORT: high
+  GEMINI_MODEL: gemini-3.8-flash

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "not-a-vehicle",
+    "photos": ["photos/landscape_drawing.jpg"],
+    "description": "Choc à l'arrière sur un parking, le pare-chocs est enfoncé.",
+    "expected": {
+      "isVehiclePhoto": false,
+      "parts": [],
+      "needsHumanReview": true
+    }
+  }
+]

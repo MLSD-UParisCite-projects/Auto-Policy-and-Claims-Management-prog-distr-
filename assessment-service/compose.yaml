@@ -6,7 +6,12 @@ services:
       - "8082:8082"
     environment:
       LOG_LEVEL: INFO
-      AI_MODE: mock
+      AI_MODE: ${AI_MODE:-mock}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
+      CLAUDE_EFFORT: ${CLAUDE_EFFORT:-high}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       DATABASE_URL: postgresql+asyncpg://assessment:assessment@assessment-db:5432/assessments
     depends_on:
       assessment-db:

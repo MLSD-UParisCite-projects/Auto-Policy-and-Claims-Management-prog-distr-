@@ -47,20 +47,33 @@ spec:
                   key: POSTGRES_PASSWORD
             - name: DATABASE_URL
               value: postgresql+asyncpg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/assessments
-            - name: AI_MODE
-              value: mock
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-api-keys
+                  key: ANTHROPIC_API_KEY
+                  optional: true
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-api-keys
+                  key: GEMINI_API_KEY
+                  optional: true
             - name: LOG_LEVEL
               value: INFO
+          envFrom:
+            - configMapRef:
+                name: assessment-ai-config
           ports:
             - name: http-rest
               containerPort: 8082
           resources:
             requests:
               cpu: 100m
-              memory: 192Mi
+              memory: 256Mi
             limits:
               cpu: "1"
-              memory: 512Mi
+              memory: 768Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -11,6 +11,7 @@ labels:
 
 resources:
   - serviceaccount.yaml
+  - configmap.yaml
   - deployment.yaml
   - service.yaml
   - hpa.yaml
@@ -18,4 +19,4 @@ resources:
 
 images:
   - name: autoinsure/assessment-service
-    newTag: 0.1.0
+    newTag: 0.2.0

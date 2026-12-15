@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from ai import build_assessor
 from controllers.assessment_controller import router as assessment_router
 from controllers.health_controller import router as health_router
 from core.errors import register_exception_handlers
@@ -15,6 +16,7 @@ setup_logging(settings.service_name, settings.log_level)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.assessor = build_assessor(settings)
     yield
     await dispose_engine()
 

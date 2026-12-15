@@ -4,14 +4,14 @@ import time
 import uuid
 from typing import Annotated, List
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from ai import Assessor, get_assessor
+from ai import Assessor
 from core.errors import ProblemError, problem_responses
 from core.settings import Settings, get_settings
 from domain.images import ImageTooLargeError, InvalidImageError, PreparedImage, prepare_image, sniff_media_type
-from schemas import NO_NUL, AssessmentResponse
+from schemas import NO_NUL, AiAudit, AssessmentResponse
 
 router = APIRouter(prefix="/assessments", tags=["Assessments"])
 logger = logging.getLogger("assessment-service")
@@ -29,6 +29,10 @@ Description = Annotated[
     str,
     Form(min_length=1, max_length=2000, pattern=NO_NUL, description="Description du sinistre par l'assuré."),
 ]
+
+
+def get_assessor(request: Request) -> Assessor:
+    return request.app.state.assessor
 
 
 async def _read_photo(photo: UploadFile, n: int, settings: Settings) -> PreparedImage:
@@ -64,15 +68,33 @@ async def create_assessment(
 ):
     images = [await _read_photo(photo, n, settings) for n, photo in enumerate(photos, start=1)]
     start = time.perf_counter()
-    assessment = await assessor.assess(images, description)
+    outcome = await assessor.assess(images, description)
+    latency_ms = round((time.perf_counter() - start) * 1000, 2)
     assessment_id = uuid.uuid4()
     logger.info(
         "assessment completed",
         extra={
             "assessment_id": str(assessment_id),
-            "model": assessor.model_name,
+            "provider": outcome.provider,
+            "model": outcome.model,
             "photos": len(images),
-            "latency_ms": round((time.perf_counter() - start) * 1000, 2),
+            "input_tokens": outcome.input_tokens,
+            "output_tokens": outcome.output_tokens,
+            "latency_ms": latency_ms,
+            "fallback_reason": outcome.fallback_reason,
         },
     )
-    return AssessmentResponse(assessment_id=assessment_id, status="COMPLETED", assessment=assessment)
+    return AssessmentResponse(
+        assessment_id=assessment_id,
+        status="COMPLETED",
+        assessment=outcome.assessment,
+        ai=AiAudit(
+            provider=outcome.provider,
+            model=outcome.model,
+            prompt_version=outcome.prompt_version,
+            input_tokens=outcome.input_tokens,
+            output_tokens=outcome.output_tokens,
+            latency_ms=latency_ms,
+            fallback_reason=outcome.fallback_reason,
+        ),
+    )

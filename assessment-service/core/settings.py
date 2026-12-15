@@ -16,7 +16,11 @@ class Settings(BaseSettings):
     http_port: int = 8082
     log_level: str = "INFO"
     database_url: str = "postgresql+asyncpg://assessment:assessment@localhost:5432/assessments"
-    ai_mode: Literal["mock"] = "mock"
+    ai_mode: Literal["mock", "claude", "gemini"] = "mock"
+    claude_model: str = "claude-opus-5-5"
+    claude_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
+    gemini_model: str = "gemini-3.8-flash"
+    ai_timeout_seconds: float = 90
     max_photos: int = 6
     max_photo_bytes: int = 5 * 1024 * 1024
     max_image_side: int = 1568
