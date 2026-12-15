@@ -1,0 +1,12 @@
+services:
+  claim-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: claim-service:dev
+    ports:
+      - "8081:8081"
+    environment:
+      LOG_LEVEL: INFO
+      POLICY_SERVICE_URL: http://policy-service:8080
+    # Step 10/11: ajouter depends_on postgres (service_healthy) et DATABASE_URL
