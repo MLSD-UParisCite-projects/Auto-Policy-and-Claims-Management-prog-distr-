@@ -1,11 +1,12 @@
 from datetime import date
 from typing import List, Optional
 
+from sqlalchemy import text
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from db.models import ClaimEventRow, ClaimRow, utcnow
+from db.models import ClaimEventRow, ClaimRow, IdempotencyKeyRow, utcnow
 from domain.state_machine import ClaimEvent
 from schemas.claim_schema import ClaimStatus
 
@@ -50,6 +51,24 @@ async def add(session: AsyncSession, claim: ClaimRow) -> ClaimRow:
     return loaded
 
 
+async def get_idempotency_key(session: AsyncSession, key: str) -> Optional[IdempotencyKeyRow]:
+    return await session.get(IdempotencyKeyRow, key)
+
+
+async def add_with_idempotency(
+    session: AsyncSession,
+    claim: ClaimRow,
+    idempotency_row: IdempotencyKeyRow,
+) -> ClaimRow:
+    """Enregistre le sinistre, sa timeline et la clé d'idempotence dans une seule transaction."""
+    session.add(claim)
+    session.add(idempotency_row)
+    await session.commit()
+    loaded = await get(session, claim.claim_id)
+    assert loaded is not None
+    return loaded
+
+
 async def save(session: AsyncSession, claim: ClaimRow) -> ClaimRow:
     claim.version += 1
     claim.updated_at = utcnow()
@@ -66,11 +85,21 @@ async def delete(session: AsyncSession, claim: ClaimRow) -> None:
 
 
 async def next_claim_id(session: AsyncSession) -> str:
+    """Génère un identifiant serveur CLM-<année>-<6 chiffres> via la séquence PostgreSQL claim_id_seq."""
     year = date.today().year
     prefix = f"CLM-{year}-"
+    conn = await session.connection()
+    if conn.dialect.name == "postgresql":
+        result = await session.exec(text("SELECT nextval('claim_id_seq')"))
+        seq_val = int(result.scalar_one())
+        return f"{prefix}{seq_val:06d}"
+
+    # Fallback SQLite (tests locaux) : même format 6 chiffres CLM-YYYY-NNNNNN
     stmt = select(ClaimRow.claim_id).where(ClaimRow.claim_id.like(f"{prefix}%"))
-    existing = set((await session.exec(stmt)).all())
-    seq = len(existing) + 1
-    while f"{prefix}{seq:03d}" in existing:
-        seq += 1
-    return f"{prefix}{seq:03d}"
+    existing = (await session.exec(stmt)).all()
+    max_seq = 0
+    for cid in existing:
+        suffix = cid.removeprefix(prefix)
+        if len(suffix) == 6 and suffix.isdigit():
+            max_seq = max(max_seq, int(suffix))
+    return f"{prefix}{max_seq + 1:06d}"

@@ -2,11 +2,14 @@ from datetime import date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Header, Query, Response, status
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from core.errors import ProblemError, problem_responses
+from core.idempotency import canonical_hash
 from db import repository
-from db.models import ClaimRow
+from db.models import ClaimRow, IdempotencyKeyRow
 from db.session import get_session
 from domain.state_machine import apply, apply_legacy_status, apply_system_transition
 from schemas.claim_schema import (
@@ -107,21 +110,38 @@ async def get_claim_with_policy_details(
     "",
     status_code=status.HTTP_201_CREATED,
     response_model=ClaimResponse,
-    responses=problem_responses(404, 409, 422, 503),
-    summary="Déclarer un nouveau sinistre",
+    responses=problem_responses(400, 404, 422, 503),
+    summary="Déclarer un nouveau sinistre (idempotent via Idempotency-Key)",
 )
 async def create_claim(
     payload: ClaimCreate,
+    idempotency_key: Optional[str] = Header(
+        None,
+        alias="Idempotency-Key",
+        description="Clé unique d'idempotence (UUID recommandé) pour éviter les doublons",
+    ),
     x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
     session: AsyncSession = Depends(get_session),
-) -> ClaimResponse:
-    claim_id = payload.claim_id or await repository.next_claim_id(session)
-    if await repository.get(session, claim_id) is not None:
+):
+    if not idempotency_key or not idempotency_key.strip():
         raise ProblemError(
-            status.HTTP_409_CONFLICT,
-            "claim-already-exists",
-            f"Un sinistre avec l'ID '{claim_id}' existe déjà.",
+            status.HTTP_400_BAD_REQUEST,
+            "missing-idempotency-key",
+            "Le header 'Idempotency-Key' est obligatoire pour déclarer un sinistre.",
         )
+
+    key = idempotency_key.strip()
+    req_hash = canonical_hash(payload)
+
+    existing_key = await repository.get_idempotency_key(session, key)
+    if existing_key is not None:
+        if existing_key.request_hash != req_hash:
+            raise ProblemError(
+                422,
+                "idempotency-key-reused",
+                "Cette clé Idempotency-Key a déjà été utilisée avec un contenu différent.",
+            )
+        return JSONResponse(status_code=existing_key.status_code, content=existing_key.response_json)
 
     policy_data = await fetch_policy(payload.policy_id)
     if not policy_data:
@@ -131,6 +151,7 @@ async def create_claim(
             f"Impossible de créer le sinistre : la police '{payload.policy_id}' n'existe pas dans policy-service.",
         )
 
+    claim_id = await repository.next_claim_id(session)
     row = ClaimRow(
         claim_id=claim_id,
         policy_id=payload.policy_id,
@@ -149,8 +170,30 @@ async def create_claim(
         repository.event_to_row(claim_id, eval_event),
     ]
 
-    saved = await repository.add(session, row)
-    return _to_response(saved)
+    response_json = _to_response(row).model_dump(mode="json", by_alias=True)
+    idem_row = IdempotencyKeyRow(
+        key=key,
+        request_hash=req_hash,
+        status_code=status.HTTP_201_CREATED,
+        response_json=response_json,
+    )
+
+    try:
+        await repository.add_with_idempotency(session, row, idem_row)
+    except IntegrityError:
+        await session.rollback()
+        raced = await repository.get_idempotency_key(session, key)
+        if raced is not None:
+            if raced.request_hash != req_hash:
+                raise ProblemError(
+                    422,
+                    "idempotency-key-reused",
+                    "Cette clé Idempotency-Key a déjà été utilisée avec un contenu différent.",
+                ) from None
+            return JSONResponse(status_code=raced.status_code, content=raced.response_json)
+        raise
+
+    return JSONResponse(status_code=status.HTTP_201_CREATED, content=response_json)
 
 
 @router.post(

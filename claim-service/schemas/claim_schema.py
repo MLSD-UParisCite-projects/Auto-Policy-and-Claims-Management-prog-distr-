@@ -84,7 +84,7 @@ class ClaimFields(CamelModel):
 
 
 class ClaimCreate(ClaimFields):
-    claim_id: Optional[str] = Field(None, min_length=1, max_length=64, pattern=NO_NUL, examples=["CLM-2026-003"])
+    pass
 
 
 class ClaimUpdate(ClaimFields):

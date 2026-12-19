@@ -1,3 +1,5 @@
+import re
+import uuid
 from datetime import date, timedelta
 
 from controllers import claim_controller
@@ -25,6 +27,10 @@ def _async_return(value):
         return value
 
     return _inner
+
+
+def _idem_headers(key: str | None = None) -> dict[str, str]:
+    return {"Idempotency-Key": key or str(uuid.uuid4())}
 
 
 def _valid_payload(**overrides):
@@ -74,7 +80,7 @@ def test_get_claim_not_found_returns_problem_json(client):
 
 
 def test_create_claim_invalid_claimed_amount_returns_422_problem_json(client):
-    resp = client.post("/claims", json=_valid_payload(claimedAmount="abc"))
+    resp = client.post("/claims", json=_valid_payload(claimedAmount="abc"), headers=_idem_headers())
     assert resp.status_code == 422
     assert resp.headers["content-type"].startswith(PROBLEM_JSON)
     body = resp.json()
@@ -85,13 +91,13 @@ def test_create_claim_invalid_claimed_amount_returns_422_problem_json(client):
 
 def test_create_claim_future_incident_date_returns_422_problem_json(client):
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
-    resp = client.post("/claims", json=_valid_payload(incidentDate=tomorrow))
+    resp = client.post("/claims", json=_valid_payload(incidentDate=tomorrow), headers=_idem_headers())
     assert resp.status_code == 422
     assert resp.headers["content-type"].startswith(PROBLEM_JSON)
 
 
 def test_create_claim_short_description_returns_422(client):
-    resp = client.post("/claims", json=_valid_payload(description="Trop"))
+    resp = client.post("/claims", json=_valid_payload(description="Trop"), headers=_idem_headers())
     assert resp.status_code == 422
     assert resp.headers["content-type"].startswith(PROBLEM_JSON)
 
@@ -106,17 +112,16 @@ def test_create_claim_active_policy_success_and_snake_case(client, monkeypatch):
         "claimed_amount": 1500.0,
         "at_fault": True,
     }
-    resp = client.post("/claims", json=payload)
+    resp = client.post("/claims", json=payload, headers=_idem_headers())
     assert resp.status_code == 201
     body = resp.json()
-    assert body["claimId"].startswith("CLM-")
+    assert re.fullmatch(r"CLM-\d{4}-\d{6}", body["claimId"])
     assert body["clientId"] == "CLI-001"
     assert body["status"] == "UNDER_REVIEW"
     assert body["approvedAmount"] == 1200.0
     assert body["atFault"] is True
     assert len(body["timeline"]) == 2
 
-    # Verify persisted across subsequent GET request
     fetched = client.get(f"/claims/{body['claimId']}")
     assert fetched.status_code == 200
     assert fetched.json()["clientId"] == "CLI-001"
@@ -126,7 +131,7 @@ def test_create_claim_active_policy_success_and_snake_case(client, monkeypatch):
 def test_create_claim_suspended_policy_is_rejected(client, monkeypatch):
     monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(SUSPENDED_POLICY))
 
-    resp = client.post("/claims", json=_valid_payload(policyId="POL-2026-002"))
+    resp = client.post("/claims", json=_valid_payload(policyId="POL-2026-002"), headers=_idem_headers())
     assert resp.status_code == 201
     body = resp.json()
     assert body["status"] == "REJECTED"
@@ -137,19 +142,10 @@ def test_create_claim_suspended_policy_is_rejected(client, monkeypatch):
 def test_create_claim_unknown_policy_returns_404_problem_json(client, monkeypatch):
     monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(None))
 
-    resp = client.post("/claims", json=_valid_payload(policyId="POL-9999"))
+    resp = client.post("/claims", json=_valid_payload(policyId="POL-9999"), headers=_idem_headers())
     assert resp.status_code == 404
     assert resp.headers["content-type"].startswith(PROBLEM_JSON)
     assert resp.json()["type"] == "https://autoinsure.dev/problems/policy-not-found"
-
-
-def test_create_claim_duplicate_id_returns_409_problem_json(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(ACTIVE_POLICY))
-
-    resp = client.post("/claims", json=_valid_payload(claimId="CLM-2026-001"))
-    assert resp.status_code == 409
-    assert resp.headers["content-type"].startswith(PROBLEM_JSON)
-    assert resp.json()["type"] == "https://autoinsure.dev/problems/claim-already-exists"
 
 
 def test_update_patch_delete_claim(client, monkeypatch):
@@ -250,7 +246,7 @@ def test_unhandled_exception_returns_500_problem_json_without_stacktrace(client,
         raise RuntimeError("secret-internal-failure")
 
     monkeypatch.setattr(claim_controller, "fetch_policy", boom)
-    resp = client.post("/claims", json=_valid_payload())
+    resp = client.post("/claims", json=_valid_payload(), headers=_idem_headers())
     assert resp.status_code == 500
     assert resp.headers["content-type"].startswith(PROBLEM_JSON)
     body = resp.json()

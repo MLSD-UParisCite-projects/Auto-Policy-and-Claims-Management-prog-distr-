@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+os.environ.setdefault("IDEMPOTENCY_PURGE_ENABLED", "false")
+
 import db.models  # noqa: F401
 from db.session import get_session
 from main import app

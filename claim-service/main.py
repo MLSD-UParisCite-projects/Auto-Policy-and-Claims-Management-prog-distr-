@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import Depends, FastAPI
 from sqlalchemy import text
@@ -6,9 +7,10 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from controllers.claim_controller import router as claim_router
 from core.errors import ProblemError, register_exception_handlers
+from core.idempotency import run_idempotency_purge_loop
 from core.logging import add_request_logging, setup_logging
 from core.settings import get_settings
-from db.session import dispose_engine, get_session
+from db.session import dispose_engine, get_session, new_session
 
 settings = get_settings()
 setup_logging(settings.service_name, settings.log_level)
@@ -16,7 +18,20 @@ setup_logging(settings.service_name, settings.log_level)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    purge_task = None
+    if settings.idempotency_purge_enabled:
+        purge_task = asyncio.create_task(
+            run_idempotency_purge_loop(
+                new_session,
+                interval_seconds=settings.idempotency_purge_interval_seconds,
+                ttl_hours=settings.idempotency_ttl_hours,
+            )
+        )
     yield
+    if purge_task is not None:
+        purge_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await purge_task
     await dispose_engine()
 
 
@@ -41,7 +56,7 @@ def health_live():
 @app.get("/health/ready", tags=["Health"])
 async def health_ready(session: AsyncSession = Depends(get_session)):
     try:
-        await session.exec(text("SELECT 1"))
+        await asyncio.wait_for(session.exec(text("SELECT 1")), timeout=2.0)
     except Exception as exc:
         raise ProblemError(503, "database-unavailable", f"Base de données indisponible : {exc}") from exc
     return {"status": "READY", "service": settings.service_name, "version": settings.version}
