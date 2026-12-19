@@ -3,3 +3,7 @@ uvicorn[standard]==0.54.0
 pydantic==2.14.3
 pydantic-settings==2.16.4
 httpx==0.28.1
+sqlmodel==0.0.50
+SQLAlchemy[asyncio]==2.1.10
+asyncpg==0.32.0
+alembic==1.20.1

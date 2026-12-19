@@ -5,20 +5,19 @@ from fastapi import status
 
 from core.errors import ProblemError
 from core.settings import get_settings
-from domain.state_machine import apply_system_transition
-from models.claim import Claim
+from domain.state_machine import ClaimEvent, apply_system_transition
 
 
-def fetch_policy(policy_id: str) -> Optional[Dict[str, Any]]:
+async def fetch_policy(policy_id: str) -> Optional[Dict[str, Any]]:
     """
-    Appelle le microservice policy-service via HTTP GET /policies/{policy_id}.
+    Appelle le microservice policy-service en asynchrone via HTTP GET /policies/{policy_id}.
     (Sera remplacé par un client gRPC CheckCoverage à l'étape 13.)
     """
     base_url = get_settings().policy_service_url
     url = f"{base_url}/policies/{policy_id}"
     try:
-        with httpx.Client(timeout=5.0) as client:
-            response = client.get(url)
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(url)
             if response.status_code == status.HTTP_404_NOT_FOUND:
                 return None
             response.raise_for_status()
@@ -37,7 +36,7 @@ def fetch_policy(policy_id: str) -> Optional[Dict[str, Any]]:
         ) from exc
 
 
-def evaluate_claim_with_policy(claim: Claim, policy_data: Dict[str, Any]) -> None:
+def evaluate_claim_with_policy(claim: Any, policy_data: Dict[str, Any]) -> ClaimEvent:
     """
     Évalue un sinistre par rapport aux garanties du contrat récupéré depuis policy-service :
     - Vérifie que le statut de la police est ACTIVE.
@@ -48,8 +47,7 @@ def evaluate_claim_with_policy(claim: Claim, policy_data: Dict[str, Any]) -> Non
     policy_status = (policy_data.get("status") or "").upper()
     if policy_status != "ACTIVE":
         reason = f"La police '{claim.policy_id}' n'est pas active (statut actuel : {policy_status})."
-        apply_system_transition(claim, "auto_reject", reason=reason)
-        return
+        return apply_system_transition(claim, "auto_reject", reason=reason)
 
     deductible = float(policy_data.get("deductible") or 0.0)
     coverage_limit = float(policy_data.get("coverageLimit") or 0.0)
@@ -59,4 +57,8 @@ def evaluate_claim_with_policy(claim: Claim, policy_data: Dict[str, Any]) -> Non
         net_amount = min(net_amount, coverage_limit)
 
     claim.approved_amount = round(net_amount, 2)
-    apply_system_transition(claim, "auto_review", reason="Police active vérifiée ; dossier transmis à l'instruction.")
+    return apply_system_transition(
+        claim,
+        "auto_review",
+        reason="Police active vérifiée ; dossier transmis à l'instruction.",
+    )

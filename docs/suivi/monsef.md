@@ -64,4 +64,5 @@ python -m ruff format --check .
 | **8** | ✅ Fait | `claim-service` : schémas Pydantic (`CamelModel`), erreurs RFC 9457 (`application/problem+json`), logs JSON, `Dockerfile` non-root + `HEALTHCHECK`, `compose.yaml`, 12 tests `pytest` (`e6a031a`) |
 | **9** | ✅ Fait | `claim-service` : machine à états stricte (`domain/state_machine.py`), `timeline[]`, `POST /claims/{id}/transitions`, dépréciation de `PATCH /claims/{id}/status`, tests table-driven complets |
 | **10** | ✅ Fait | Infra locale Docker Compose (`k8s/local/compose.infra.yaml`, `k8s/local/init-dbs.sql`, `api-gateway/compose.yaml`, `compose.yaml` racine) + guide local |
-| **11** | 🔜 Suivant | Persistance PostgreSQL pour `claim-service` (SQLModel async + Alembic) |
+| **11** | ✅ Fait | Persistance PostgreSQL pour `claim-service` (SQLModel async, `ClaimRow`, `ClaimEventRow`, `OutboxRow`, migrations Alembic `0001_init.py`, `scripts/seed.py`, contrôleur et client HTTP 100 % `async`) |
+| **12** | 🔜 Suivant | Soumission idempotente de sinistre (`Idempotency-Key` + séquence PostgreSQL pour les IDs) |

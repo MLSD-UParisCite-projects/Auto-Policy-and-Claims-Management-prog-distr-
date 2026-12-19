@@ -93,7 +93,8 @@ def apply(
         action=action,
         reason=cleaned_reason,
     )
-    claim.timeline.append(event)
+    if isinstance(getattr(claim, "timeline", None), list):
+        claim.timeline.append(event)
     return event
 
 
@@ -129,7 +130,8 @@ def apply_system_transition(
         action=action,
         reason=reason,
     )
-    claim.timeline.append(event)
+    if isinstance(getattr(claim, "timeline", None), list):
+        claim.timeline.append(event)
     return event
 
 
@@ -152,5 +154,6 @@ def apply_legacy_status(
         action="legacy_status_update",
         reason=reason,
     )
-    claim.timeline.append(event)
+    if isinstance(getattr(claim, "timeline", None), list):
+        claim.timeline.append(event)
     return event

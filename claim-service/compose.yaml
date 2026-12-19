@@ -11,6 +11,7 @@ services:
       POLICY_SERVICE_URL: http://policy-service:8080
       POLICY_GRPC_TARGET: policy-service:50051
       DATABASE_URL: postgresql+asyncpg://claims:claims@postgres:5432/claims
+      SEED_DEMO_DATA: "true"
       REDIS_URL: redis://redis:6379/0
     depends_on:
       postgres:

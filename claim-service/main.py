@@ -1,17 +1,30 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
+from sqlalchemy import text
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from controllers.claim_controller import router as claim_router
-from core.errors import register_exception_handlers
+from core.errors import ProblemError, register_exception_handlers
 from core.logging import add_request_logging, setup_logging
 from core.settings import get_settings
+from db.session import dispose_engine, get_session
 
 settings = get_settings()
 setup_logging(settings.service_name, settings.log_level)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    await dispose_engine()
+
 
 app = FastAPI(
     title="Microservice Gestion des Sinistres Auto",
     description="Service REST pour gérer les déclarations de sinistres automobiles",
     version=settings.version,
+    lifespan=lifespan,
 )
 
 register_exception_handlers(app)
@@ -20,8 +33,18 @@ app.include_router(claim_router)
 
 
 @app.get("/health", tags=["Health"])
-def health_check():
+@app.get("/health/live", tags=["Health"])
+def health_live():
     return {"status": "UP", "service": settings.service_name, "version": settings.version}
+
+
+@app.get("/health/ready", tags=["Health"])
+async def health_ready(session: AsyncSession = Depends(get_session)):
+    try:
+        await session.exec(text("SELECT 1"))
+    except Exception as exc:
+        raise ProblemError(503, "database-unavailable", f"Base de données indisponible : {exc}") from exc
+    return {"status": "READY", "service": settings.service_name, "version": settings.version}
 
 
 if __name__ == "__main__":

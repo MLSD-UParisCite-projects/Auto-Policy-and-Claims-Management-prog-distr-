@@ -5,6 +5,7 @@ from core.errors import PROBLEM_JSON
 
 ACTIVE_POLICY = {
     "policyId": "POL-2026-001",
+    "clientId": "CLI-001",
     "status": "ACTIVE",
     "deductible": 300.0,
     "coverageLimit": 25000.0,
@@ -12,10 +13,18 @@ ACTIVE_POLICY = {
 
 SUSPENDED_POLICY = {
     "policyId": "POL-2026-002",
+    "clientId": "CLI-002",
     "status": "SUSPENDED",
     "deductible": 300.0,
     "coverageLimit": 25000.0,
 }
+
+
+def _async_return(value):
+    async def _inner(_pid: str):
+        return value
+
+    return _inner
 
 
 def _valid_payload(**overrides):
@@ -36,6 +45,10 @@ def test_health_check_and_request_id(client):
     assert resp.json()["status"] == "UP"
     assert resp.json()["service"] == "claim-service"
     assert "X-Request-ID" in resp.headers
+
+    ready = client.get("/health/ready")
+    assert ready.status_code == 200
+    assert ready.json()["status"] == "READY"
 
 
 def test_list_claims_and_filters(client):
@@ -84,7 +97,7 @@ def test_create_claim_short_description_returns_422(client):
 
 
 def test_create_claim_active_policy_success_and_snake_case(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", lambda _pid: ACTIVE_POLICY)
+    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(ACTIVE_POLICY))
 
     payload = {
         "policy_id": "POL-2026-001",
@@ -97,13 +110,21 @@ def test_create_claim_active_policy_success_and_snake_case(client, monkeypatch):
     assert resp.status_code == 201
     body = resp.json()
     assert body["claimId"].startswith("CLM-")
+    assert body["clientId"] == "CLI-001"
     assert body["status"] == "UNDER_REVIEW"
     assert body["approvedAmount"] == 1200.0
     assert body["atFault"] is True
+    assert len(body["timeline"]) == 2
+
+    # Verify persisted across subsequent GET request
+    fetched = client.get(f"/claims/{body['claimId']}")
+    assert fetched.status_code == 200
+    assert fetched.json()["clientId"] == "CLI-001"
+    assert len(fetched.json()["timeline"]) == 2
 
 
 def test_create_claim_suspended_policy_is_rejected(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", lambda _pid: SUSPENDED_POLICY)
+    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(SUSPENDED_POLICY))
 
     resp = client.post("/claims", json=_valid_payload(policyId="POL-2026-002"))
     assert resp.status_code == 201
@@ -114,7 +135,7 @@ def test_create_claim_suspended_policy_is_rejected(client, monkeypatch):
 
 
 def test_create_claim_unknown_policy_returns_404_problem_json(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", lambda _pid: None)
+    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(None))
 
     resp = client.post("/claims", json=_valid_payload(policyId="POL-9999"))
     assert resp.status_code == 404
@@ -123,7 +144,7 @@ def test_create_claim_unknown_policy_returns_404_problem_json(client, monkeypatc
 
 
 def test_create_claim_duplicate_id_returns_409_problem_json(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", lambda _pid: ACTIVE_POLICY)
+    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(ACTIVE_POLICY))
 
     resp = client.post("/claims", json=_valid_payload(claimId="CLM-2026-001"))
     assert resp.status_code == 409
@@ -132,11 +153,12 @@ def test_create_claim_duplicate_id_returns_409_problem_json(client, monkeypatch)
 
 
 def test_update_patch_delete_claim(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", lambda _pid: ACTIVE_POLICY)
+    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(ACTIVE_POLICY))
 
     put_resp = client.put("/claims/CLM-2026-001", json=_valid_payload(claimedAmount=2000.0))
     assert put_resp.status_code == 200
     assert put_resp.json()["approvedAmount"] == 1700.0
+    assert put_resp.json()["version"] == 2
 
     patch_resp = client.patch("/claims/CLM-2026-001/status", params={"status": "APPROVED"})
     assert patch_resp.status_code == 200
@@ -159,7 +181,6 @@ def test_get_claim_includes_timeline(client):
 
 
 def test_transitions_endpoint_full_flow_and_errors(client):
-    # Wrong role -> 403
     r_403 = client.post(
         "/claims/CLM-2026-002/transitions",
         json={"action": "approve"},
@@ -168,7 +189,6 @@ def test_transitions_endpoint_full_flow_and_errors(client):
     assert r_403.status_code == 403
     assert r_403.headers["content-type"].startswith(PROBLEM_JSON)
 
-    # Reject without reason -> 422
     r_422 = client.post(
         "/claims/CLM-2026-002/transitions",
         json={"action": "reject"},
@@ -177,7 +197,6 @@ def test_transitions_endpoint_full_flow_and_errors(client):
     assert r_422.status_code == 422
     assert r_422.headers["content-type"].startswith(PROBLEM_JSON)
 
-    # Invalid transition (mark_paid from UNDER_REVIEW) -> 409
     r_409 = client.post(
         "/claims/CLM-2026-002/transitions",
         json={"action": "mark_paid"},
@@ -186,7 +205,6 @@ def test_transitions_endpoint_full_flow_and_errors(client):
     assert r_409.status_code == 409
     assert r_409.headers["content-type"].startswith(PROBLEM_JSON)
 
-    # Valid workflow: request_info -> provide_info -> approve -> mark_paid
     r1 = client.post(
         "/claims/CLM-2026-002/transitions",
         json={"action": "request_info", "reason": "Ajouter une photo du pare-brise"},
@@ -228,7 +246,7 @@ def test_transitions_endpoint_full_flow_and_errors(client):
 
 
 def test_unhandled_exception_returns_500_problem_json_without_stacktrace(client, monkeypatch):
-    def boom(_pid: str):
+    async def boom(_pid: str):
         raise RuntimeError("secret-internal-failure")
 
     monkeypatch.setattr(claim_controller, "fetch_policy", boom)

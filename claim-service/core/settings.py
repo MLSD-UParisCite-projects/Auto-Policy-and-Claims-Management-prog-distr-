@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     version: str = Field(default_factory=lambda: VERSION_FILE.read_text().strip())
     http_port: int = 8081
     policy_service_url: str = "http://localhost:8080"
+    database_url: str = "postgresql+asyncpg://claims:claims@localhost:5432/claims"
     log_level: str = "INFO"
 
 

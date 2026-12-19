@@ -94,6 +94,7 @@ class ClaimUpdate(ClaimFields):
 class ClaimResponse(CamelModel):
     claim_id: str
     policy_id: str
+    client_id: Optional[str] = None
     description: str
     claimed_amount: float
     approved_amount: float
@@ -103,6 +104,9 @@ class ClaimResponse(CamelModel):
     incident_date: date
     declaration_date: date
     rejection_reason: Optional[str] = None
+    version: int = 1
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
     timeline: List[ClaimEventResponse] = Field(default_factory=list)
 
 
