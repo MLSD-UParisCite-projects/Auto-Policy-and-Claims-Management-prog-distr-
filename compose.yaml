@@ -1,0 +1,12 @@
+# Root Docker Compose orchestration (Docker Compose v2.20+ `include` pattern).
+# Each team member owns the compose file inside their own service folder.
+include:
+  - k8s/local/compose.infra.yaml      # postgres:17, redis:7, jaeger (Monsef)
+  - claim-service/compose.yaml        # port 8081                    (Monsef)
+  - api-gateway/compose.yaml          # port 8000                    (Monsef)
+  # Décommenter une fois que policy-service/compose.yaml utilise les services partagés
+  # `postgres` et `redis` (sans redéclarer son propre `redis`), et que assessment-service
+  # et frontend exposent leur compose.yaml :
+  # - policy-service/compose.yaml     # port 8080, 50051             (Oussama)
+  # - assessment-service/compose.yaml # port 8082                    (Oussama)
+  # - frontend/compose.yaml           # port 5173                    (Oussama)

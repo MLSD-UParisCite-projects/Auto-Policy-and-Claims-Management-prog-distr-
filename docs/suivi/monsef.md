@@ -1,0 +1,67 @@
+# Suivi Track M — Platform & Claims (`monsef`)
+
+- **Branche** : `monsef`
+- **Périmètre** : `claim-service/`, `api-gateway/`, `k8s/`, `service-mesh/`, `.github/workflows/claim-*.yml`, `.github/workflows/gateway.yml`, `compose.yaml`
+
+---
+
+## How to run locally
+
+### Prérequis
+- Docker Desktop (avec Docker Compose v2.20+ pour la directive `include`)
+- Python 3.11+ (pour exécuter les tests unitaires en local)
+
+### 1. Démarrer l'infrastructure et les microservices en une commande
+Depuis la racine du dépôt :
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+Services démarrés :
+
+| Service | Rôle | URL / Port local |
+| :--- | :--- | :--- |
+| `api-gateway` | Point d'entrée REST unique (BFF) | http://localhost:8000/docs |
+| `claim-service` | Microservice de gestion des sinistres | http://localhost:8081/docs |
+| `postgres` | PostgreSQL 17 (`policies`, `claims`, `assessments`) | `localhost:5432` |
+| `redis` | Redis 7 AOF (Streams `claims.events`, cache, rate-limit) | `localhost:6379` |
+| `jaeger` | Collecteur OTLP (`4317`) et interface de traces distribuées | http://localhost:16686 |
+
+### 2. Vérifier l'isolation des 3 bases PostgreSQL
+Le script [`k8s/local/init-dbs.sql`](../../k8s/local/init-dbs.sql) crée trois rôles isolés (`policy`, `claims`, `assessments`) où chaque microservice possède uniquement sa propre base :
+
+```powershell
+docker compose exec postgres psql -U postgres -c "\l"
+```
+
+### 3. Arrêter et nettoyer
+```powershell
+# Arrêter les conteneurs (conserve les volumes pgdata et redisdata)
+docker compose down
+
+# Réinitialiser complètement les bases locales (supprime les volumes)
+docker compose down -v
+```
+
+### 4. Lancer les tests unitaires de `claim-service`
+```powershell
+cd claim-service
+python -m pip install -r requirements-dev.txt
+python -m pytest -v
+python -m ruff check .
+python -m ruff format --check .
+```
+
+---
+
+## Journal d'avancement (Track M : Steps 8 → 27)
+
+| Step | Statut | Résumé |
+| :---: | :---: | :--- |
+| **1–7** | ✅ Fait | `policy-service` initial, Docker Hub, Minikube, `api-gateway`, Service Mesh Istio (`service-mesh/istio-mesh.yaml`) |
+| **8** | ✅ Fait | `claim-service` : schémas Pydantic (`CamelModel`), erreurs RFC 9457 (`application/problem+json`), logs JSON, `Dockerfile` non-root + `HEALTHCHECK`, `compose.yaml`, 12 tests `pytest` (`e6a031a`) |
+| **9** | ✅ Fait | `claim-service` : machine à états stricte (`domain/state_machine.py`), `timeline[]`, `POST /claims/{id}/transitions`, dépréciation de `PATCH /claims/{id}/status`, tests table-driven complets |
+| **10** | ✅ Fait | Infra locale Docker Compose (`k8s/local/compose.infra.yaml`, `k8s/local/init-dbs.sql`, `api-gateway/compose.yaml`, `compose.yaml` racine) + guide local |
+| **11** | 🔜 Suivant | Persistance PostgreSQL pour `claim-service` (SQLModel async + Alembic) |

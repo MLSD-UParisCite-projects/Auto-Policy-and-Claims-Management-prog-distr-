@@ -9,4 +9,11 @@ services:
     environment:
       LOG_LEVEL: INFO
       POLICY_SERVICE_URL: http://policy-service:8080
-    # Step 10/11: ajouter depends_on postgres (service_healthy) et DATABASE_URL
+      POLICY_GRPC_TARGET: policy-service:50051
+      DATABASE_URL: postgresql+asyncpg://claims:claims@postgres:5432/claims
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
