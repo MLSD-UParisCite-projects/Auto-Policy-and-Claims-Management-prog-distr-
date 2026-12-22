@@ -1,16 +1,26 @@
+FROM python:3.11-slim AS protos
+
+RUN pip install --no-cache-dir --disable-pip-version-check grpcio-tools==1.86.0
+COPY protos/ /protos/
+RUN mkdir /gen && python -m grpc_tools.protoc -I /protos \
+      --python_out=/gen --grpc_python_out=/gen --pyi_out=/gen \
+      /protos/policy/v1/policy.proto
+
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app/gen
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY claim-service/requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY . .
+COPY claim-service/ .
+COPY --from=protos /gen/ gen/
 
 RUN sed -i 's/\r$//' scripts/start.sh \
     && chmod +x scripts/start.sh \

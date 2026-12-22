@@ -1,0 +1,11 @@
+*
+!protos/**
+!claim-service/**
+**/__pycache__
+**/*.py[cod]
+claim-service/.venv
+claim-service/venv
+claim-service/.pytest_cache
+claim-service/.ruff_cache
+claim-service/gen
+claim-service/tests

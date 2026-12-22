@@ -2,31 +2,7 @@ import re
 import uuid
 from datetime import date, timedelta
 
-from controllers import claim_controller
 from core.errors import PROBLEM_JSON
-
-ACTIVE_POLICY = {
-    "policyId": "POL-2026-001",
-    "clientId": "CLI-001",
-    "status": "ACTIVE",
-    "deductible": 300.0,
-    "coverageLimit": 25000.0,
-}
-
-SUSPENDED_POLICY = {
-    "policyId": "POL-2026-002",
-    "clientId": "CLI-002",
-    "status": "SUSPENDED",
-    "deductible": 300.0,
-    "coverageLimit": 25000.0,
-}
-
-
-def _async_return(value):
-    async def _inner(_pid: str):
-        return value
-
-    return _inner
 
 
 def _idem_headers(key: str | None = None) -> dict[str, str]:
@@ -102,9 +78,7 @@ def test_create_claim_short_description_returns_422(client):
     assert resp.headers["content-type"].startswith(PROBLEM_JSON)
 
 
-def test_create_claim_active_policy_success_and_snake_case(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(ACTIVE_POLICY))
-
+def test_create_claim_active_policy_success_and_snake_case(client):
     payload = {
         "policy_id": "POL-2026-001",
         "incident_date": date.today().isoformat(),
@@ -128,9 +102,7 @@ def test_create_claim_active_policy_success_and_snake_case(client, monkeypatch):
     assert len(fetched.json()["timeline"]) == 2
 
 
-def test_create_claim_suspended_policy_is_rejected(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(SUSPENDED_POLICY))
-
+def test_create_claim_suspended_policy_is_rejected(client):
     resp = client.post("/claims", json=_valid_payload(policyId="POL-2026-002"), headers=_idem_headers())
     assert resp.status_code == 201
     body = resp.json()
@@ -139,18 +111,14 @@ def test_create_claim_suspended_policy_is_rejected(client, monkeypatch):
     assert "SUSPENDED" in body["rejectionReason"]
 
 
-def test_create_claim_unknown_policy_returns_404_problem_json(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(None))
-
+def test_create_claim_unknown_policy_returns_404_problem_json(client):
     resp = client.post("/claims", json=_valid_payload(policyId="POL-9999"), headers=_idem_headers())
     assert resp.status_code == 404
     assert resp.headers["content-type"].startswith(PROBLEM_JSON)
     assert resp.json()["type"] == "https://autoinsure.dev/problems/policy-not-found"
 
 
-def test_update_patch_delete_claim(client, monkeypatch):
-    monkeypatch.setattr(claim_controller, "fetch_policy", _async_return(ACTIVE_POLICY))
-
+def test_update_patch_delete_claim(client):
     put_resp = client.put("/claims/CLM-2026-001", json=_valid_payload(claimedAmount=2000.0))
     assert put_resp.status_code == 200
     assert put_resp.json()["approvedAmount"] == 1700.0
@@ -241,11 +209,8 @@ def test_transitions_endpoint_full_flow_and_errors(client):
     ]
 
 
-def test_unhandled_exception_returns_500_problem_json_without_stacktrace(client, monkeypatch):
-    async def boom(_pid: str):
-        raise RuntimeError("secret-internal-failure")
-
-    monkeypatch.setattr(claim_controller, "fetch_policy", boom)
+def test_unhandled_exception_returns_500_problem_json_without_stacktrace(client, stub_policy_client):
+    stub_policy_client.mode = "boom"
     resp = client.post("/claims", json=_valid_payload(), headers=_idem_headers())
     assert resp.status_code == 500
     assert resp.headers["content-type"].startswith(PROBLEM_JSON)

@@ -11,6 +11,7 @@ from core.idempotency import run_idempotency_purge_loop
 from core.logging import add_request_logging, setup_logging
 from core.settings import get_settings
 from db.session import dispose_engine, get_session, new_session
+from services.policy_grpc import PolicyGrpcClient
 
 settings = get_settings()
 setup_logging(settings.service_name, settings.log_level)
@@ -18,6 +19,9 @@ setup_logging(settings.service_name, settings.log_level)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    policy_client = PolicyGrpcClient(settings.policy_grpc_target, timeout=settings.policy_grpc_timeout)
+    app.state.policy_client = policy_client
+
     purge_task = None
     if settings.idempotency_purge_enabled:
         purge_task = asyncio.create_task(
@@ -32,6 +36,7 @@ async def lifespan(app: FastAPI):
         purge_task.cancel()
         with suppress(asyncio.CancelledError):
             await purge_task
+    await policy_client.close()
     await dispose_engine()
 
 

@@ -1,3 +1,3 @@
-from .policy_client import evaluate_claim_with_policy, fetch_policy
+from .policy_grpc import CoverageDecision, PolicyGrpcClient, apply_coverage_decision, get_policy_client
 
-__all__ = ["fetch_policy", "evaluate_claim_with_policy"]
+__all__ = ["CoverageDecision", "PolicyGrpcClient", "apply_coverage_decision", "get_policy_client"]

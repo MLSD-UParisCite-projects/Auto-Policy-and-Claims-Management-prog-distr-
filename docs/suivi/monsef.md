@@ -66,4 +66,5 @@ python -m ruff format --check .
 | **10** | ✅ Fait | Infra locale Docker Compose (`k8s/local/compose.infra.yaml`, `k8s/local/init-dbs.sql`, `api-gateway/compose.yaml`, `compose.yaml` racine) + guide local |
 | **11** | ✅ Fait | Persistance PostgreSQL pour `claim-service` (SQLModel async, `ClaimRow`, `ClaimEventRow`, `OutboxRow`, migrations Alembic `0001_init.py`, `scripts/seed.py`, contrôleur et client HTTP 100 % `async`) |
 | **12** | ✅ Fait | Soumission idempotente (`Idempotency-Key`, table `idempotency_keys`, hash SHA-256 canonique, purge 24h en `lifespan`, génération serveur `CLM-YYYY-NNNNNN` via séquence PostgreSQL `claim_id_seq`) |
-| **13** | 🔜 Suivant | Client gRPC `claim-service → policy-service` (`CheckCoverage` sur `protos/policy/v1/policy.proto`, deadline `2s`) |
+| **13** | ✅ Fait | Client gRPC `claim-service → policy-service` (`PolicyGrpcClient` partagé en `lifespan`, `CheckCoverage` + `GetPolicy`, deadline `2s`, `gen_proto.sh`, `Dockerfile` multi-stage, tests d'intégration avec `fake_policy_grpc.py`) |
+| **14** | 🔜 Suivant | Transactional Outbox → Redis Streams (`claims.events` en CloudEvents 1.0 + `FOR UPDATE SKIP LOCKED`) |

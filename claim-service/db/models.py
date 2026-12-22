@@ -73,7 +73,5 @@ class IdempotencyKeyRow(SQLModel, table=True):
     key: str = Field(primary_key=True, max_length=128)
     request_hash: str = Field(max_length=64)
     status_code: int
-    response_json: Dict[str, Any] = Field(
-        sa_column=Column(JSON().with_variant(JSONB(), "postgresql"), nullable=False)
-    )
+    response_json: Dict[str, Any] = Field(sa_column=Column(JSON().with_variant(JSONB(), "postgresql"), nullable=False))
     created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime(timezone=True), index=True)

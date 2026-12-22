@@ -21,7 +21,7 @@ from schemas.claim_schema import (
     ClaimWithPolicyResponse,
     TransitionRequest,
 )
-from services.policy_client import evaluate_claim_with_policy, fetch_policy
+from services.policy_grpc import PolicyGrpcClient, apply_coverage_decision, get_policy_client
 
 router = APIRouter(prefix="/claims", tags=["Claims"])
 
@@ -92,16 +92,17 @@ async def get_claim_by_id(
     "/{claim_id}/details",
     response_model=ClaimWithPolicyResponse,
     responses=problem_responses(404, 503),
-    summary="Récupérer un sinistre enrichi avec les détails de sa police",
+    summary="Récupérer un sinistre enrichi avec les détails de sa police (via gRPC)",
 )
 async def get_claim_with_policy_details(
     claim_id: str,
     session: AsyncSession = Depends(get_session),
+    policy_client: PolicyGrpcClient = Depends(get_policy_client),
 ) -> ClaimWithPolicyResponse:
     claim = await repository.get(session, claim_id)
     if not claim:
         raise ProblemError(status.HTTP_404_NOT_FOUND, "claim-not-found", f"Sinistre '{claim_id}' introuvable.")
-    policy_data = await fetch_policy(claim.policy_id) if claim.policy_id else None
+    policy_data = await policy_client.get_policy(claim.policy_id) if claim.policy_id else None
     base = _to_response(claim).model_dump(by_alias=True)
     return ClaimWithPolicyResponse(**base, policy=policy_data)
 
@@ -111,7 +112,7 @@ async def get_claim_with_policy_details(
     status_code=status.HTTP_201_CREATED,
     response_model=ClaimResponse,
     responses=problem_responses(400, 404, 422, 503),
-    summary="Déclarer un nouveau sinistre (idempotent via Idempotency-Key)",
+    summary="Déclarer un nouveau sinistre (idempotent + vérification gRPC CheckCoverage)",
 )
 async def create_claim(
     payload: ClaimCreate,
@@ -122,6 +123,7 @@ async def create_claim(
     ),
     x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
     session: AsyncSession = Depends(get_session),
+    policy_client: PolicyGrpcClient = Depends(get_policy_client),
 ):
     if not idempotency_key or not idempotency_key.strip():
         raise ProblemError(
@@ -143,19 +145,17 @@ async def create_claim(
             )
         return JSONResponse(status_code=existing_key.status_code, content=existing_key.response_json)
 
-    policy_data = await fetch_policy(payload.policy_id)
-    if not policy_data:
-        raise ProblemError(
-            status.HTTP_404_NOT_FOUND,
-            "policy-not-found",
-            f"Impossible de créer le sinistre : la police '{payload.policy_id}' n'existe pas dans policy-service.",
-        )
+    decision = await policy_client.check_coverage(
+        policy_id=payload.policy_id,
+        incident_date=payload.incident_date,
+        claimed_amount=payload.claimed_amount,
+    )
 
     claim_id = await repository.next_claim_id(session)
     row = ClaimRow(
         claim_id=claim_id,
         policy_id=payload.policy_id,
-        client_id=policy_data.get("clientId") or policy_data.get("client_id"),
+        client_id=decision.client_id,
         description=payload.description,
         claimed_amount=payload.claimed_amount,
         at_fault=payload.at_fault,
@@ -164,7 +164,7 @@ async def create_claim(
         declaration_date=date.today(),
     )
     submit_event = apply_system_transition(row, "submit", actor=x_user_id or "customer")
-    eval_event = evaluate_claim_with_policy(row, policy_data)
+    eval_event = apply_coverage_decision(row, decision)
     row.events = [
         repository.event_to_row(claim_id, submit_event),
         repository.event_to_row(claim_id, eval_event),
@@ -229,21 +229,20 @@ async def update_claim(
     claim_id: str,
     payload: ClaimUpdate,
     session: AsyncSession = Depends(get_session),
+    policy_client: PolicyGrpcClient = Depends(get_policy_client),
 ) -> ClaimResponse:
     claim = await repository.get(session, claim_id)
     if not claim:
         raise ProblemError(status.HTTP_404_NOT_FOUND, "claim-not-found", f"Sinistre '{claim_id}' introuvable.")
 
-    policy_data = await fetch_policy(payload.policy_id)
-    if not policy_data:
-        raise ProblemError(
-            status.HTTP_404_NOT_FOUND,
-            "policy-not-found",
-            f"La police '{payload.policy_id}' n'existe pas dans policy-service.",
-        )
+    decision = await policy_client.check_coverage(
+        policy_id=payload.policy_id,
+        incident_date=payload.incident_date,
+        claimed_amount=payload.claimed_amount,
+    )
 
     claim.policy_id = payload.policy_id
-    claim.client_id = policy_data.get("clientId") or policy_data.get("client_id") or claim.client_id
+    claim.client_id = decision.client_id or claim.client_id
     claim.description = payload.description
     claim.claimed_amount = payload.claimed_amount
     claim.at_fault = payload.at_fault
@@ -251,7 +250,7 @@ async def update_claim(
     claim.incident_date = payload.incident_date
 
     submit_event = apply_system_transition(claim, "submit", reason="Mise à jour du sinistre.")
-    eval_event = evaluate_claim_with_policy(claim, policy_data)
+    eval_event = apply_coverage_decision(claim, decision)
     claim.events.append(repository.event_to_row(claim_id, submit_event))
     claim.events.append(repository.event_to_row(claim_id, eval_event))
 

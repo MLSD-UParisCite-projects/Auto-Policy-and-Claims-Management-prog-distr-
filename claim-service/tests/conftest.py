@@ -1,5 +1,6 @@
 import asyncio
 import os
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,9 +12,49 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 os.environ.setdefault("IDEMPOTENCY_PURGE_ENABLED", "false")
 
 import db.models  # noqa: F401
+from core.errors import ProblemError
 from db.session import get_session
 from main import app
 from scripts.seed import seed
+from services.policy_grpc import CoverageDecision, get_policy_client
+
+
+class StubPolicyClient:
+    """Stub léger par défaut pour les tests unitaires API (sans réseau gRPC)."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.mode = "active"
+
+    async def check_coverage(self, policy_id: str, incident_date: date, claimed_amount: float) -> CoverageDecision:
+        self.calls += 1
+        if self.mode == "boom":
+            raise RuntimeError("secret-internal-failure")
+        if self.mode == "not_found" or policy_id == "POL-9999":
+            raise ProblemError(404, "policy-not-found", f"La police '{policy_id}' n'existe pas dans policy-service.")
+        if self.mode == "suspended" or policy_id == "POL-2026-002":
+            return CoverageDecision(
+                covered=False,
+                reasons=[f"La police '{policy_id}' n'est pas active (statut actuel : SUSPENDED)."],
+                payable_amount=0.0,
+                deductible=300.0,
+                coverage_limit=25000.0,
+                client_id="CLI-002",
+                coverage_type="TIERS",
+            )
+        payable = min(max(0.0, claimed_amount - 300.0), 25000.0)
+        return CoverageDecision(
+            covered=True,
+            reasons=[],
+            payable_amount=round(payable, 2),
+            deductible=300.0,
+            coverage_limit=25000.0,
+            client_id="CLI-001",
+            coverage_type="TOUS_RISQUES",
+        )
+
+    async def get_policy(self, policy_id: str):
+        return {"policyId": policy_id, "clientId": "CLI-001", "status": "ACTIVE"}
 
 
 @pytest.fixture
@@ -34,12 +75,18 @@ def engine(tmp_path):
 
 
 @pytest.fixture
-def client(engine):
+def stub_policy_client():
+    return StubPolicyClient()
+
+
+@pytest.fixture
+def client(engine, stub_policy_client):
     async def override_session():
         async with AsyncSession(engine, expire_on_commit=False) as session:
             yield session
 
     app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[get_policy_client] = lambda: stub_policy_client
     with TestClient(app, raise_server_exceptions=False) as c:
         yield c
     app.dependency_overrides.clear()
