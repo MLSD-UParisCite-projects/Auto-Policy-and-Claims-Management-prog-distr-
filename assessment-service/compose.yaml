@@ -8,36 +8,21 @@ services:
       - "8082:8082"
     environment:
       LOG_LEVEL: INFO
+      DATABASE_URL: postgresql+asyncpg://assessments:assessments@postgres:5432/assessments
+      POLICY_GRPC_TARGET: policy-service:50051
       AI_MODE: ${AI_MODE:-mock}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
       CLAUDE_EFFORT: ${CLAUDE_EFFORT:-high}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      POLICY_GRPC_TARGET: ${POLICY_GRPC_TARGET:-host.docker.internal:50051}
-      DATABASE_URL: postgresql+asyncpg://assessment:assessment@assessment-db:5432/assessments
     volumes:
       - assessment-photos:/data/photos
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     depends_on:
-      assessment-db:
+      postgres:
+        condition: service_healthy
+      policy-service:
         condition: service_healthy
 
-  assessment-db:
-    image: postgres:17
-    environment:
-      POSTGRES_USER: assessment
-      POSTGRES_PASSWORD: assessment
-      POSTGRES_DB: assessments
-    volumes:
-      - assessment-db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U assessment -d assessments"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
 volumes:
-  assessment-db-data:
   assessment-photos:
