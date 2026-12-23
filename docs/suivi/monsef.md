@@ -69,4 +69,5 @@ python -m ruff format --check .
 | **13** | ✅ Fait | Client gRPC `claim-service → policy-service` (`PolicyGrpcClient` partagé en `lifespan`, `CheckCoverage` + `GetPolicy`, deadline `2s`, `gen_proto.sh`, `Dockerfile` multi-stage, tests d'intégration avec `fake_policy_grpc.py`) |
 | **14** | ✅ Fait | Transactional Outbox → Redis Streams (`events/outbox.py` CloudEvents 1.0, `events/relay.py` avec `FOR UPDATE SKIP LOCKED`, `XADD claims.events MAXLEN ~ 10000`, tests panne/reprise Redis avec `fakeredis`) |
 | **15** | ✅ Fait | CI GitHub Actions pour Track M (`.github/workflows/claim-service.yml` & `gateway.yml` : ruff, pytest Postgres/Redis, `alembic check`, Schemathesis, buildx multi-arch `amd64/arm64`, scan Trivy `CRITICAL`) |
-| **16** | 🔜 Suivant | Gateway v2 : client `httpx` partagé en `lifespan`, authentification JWT cookie `httpOnly`, rate limit Redis et routes `/api/v1` |
+| **16** | ✅ Fait | Gateway v2 (`api-gateway/`) : client `httpx.AsyncClient` partagé en `lifespan`, auth JWT cookie `httpOnly` (`jean`/`claire`/`admin` bcrypt), rate limit login Redis (5/min/IP), anti-spoofing `X-User-*`, scoping client (`404` anti-fuite) et routes `/api/v1` |
+| **17** | 🔜 Suivant | Mises à jour temps réel par Server-Sent Events (`GET /api/v1/events/stream` depuis Redis Stream `claims.events`) |

@@ -2,5 +2,6 @@
 pytest==9.2.0
 pytest-cov==7.1.0
 httpx2==2.16.0
+fakeredis==2.41.0
 ruff==0.17.7
 schemathesis==4.36.1

@@ -8,10 +8,13 @@ services:
       - "8000:8000"
     environment:
       LOG_LEVEL: INFO
-      POLICY_SERVICE_URL: http://policy-service:8080
-      CLAIM_SERVICE_URL: http://claim-service:8081
+      POLICY_URL: http://policy-service:8080
+      CLAIM_URL: http://claim-service:8081
       ASSESSMENT_URL: http://assessment-service:8082
       REDIS_URL: redis://redis:6379/0
+      COOKIE_SECURE: "false"
+      JWT_SECRET: autoinsure-local-compose-jwt-secret-32bytes
+      JWT_TTL_MIN: "60"
     depends_on:
       claim-service:
         condition: service_healthy
