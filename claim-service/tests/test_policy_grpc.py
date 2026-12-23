@@ -8,7 +8,9 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from core.errors import PROBLEM_JSON
 from db.session import get_session
 from main import app
+from services.assessment_client import get_assessment_client
 from services.policy_grpc import PolicyGrpcClient, get_policy_client
+from tests.conftest import StubAssessmentClient
 from tests.fake_policy_grpc import start_fake_policy_server
 
 
@@ -39,6 +41,7 @@ def test_grpc_check_coverage_covered_not_covered_not_found_and_details(engine):
 
         app.dependency_overrides[get_session] = override_session
         app.dependency_overrides[get_policy_client] = lambda: grpc_client
+        app.dependency_overrides[get_assessment_client] = lambda: StubAssessmentClient()
 
         try:
             async with httpx.AsyncClient(
@@ -93,6 +96,7 @@ def test_grpc_deadline_exceeded_and_unavailable_return_503(engine):
         # 1. Deadline exceeded (timeout 0.1s against POL-SLOW sleeping 1.5s) -> 503
         short_client = PolicyGrpcClient(f"127.0.0.1:{port}", timeout=0.1)
         app.dependency_overrides[get_policy_client] = lambda: short_client
+        app.dependency_overrides[get_assessment_client] = lambda: StubAssessmentClient()
         try:
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app),

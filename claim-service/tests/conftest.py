@@ -17,7 +17,21 @@ from core.errors import ProblemError
 from db.session import get_session
 from main import app
 from scripts.seed import seed
+from services.assessment_client import get_assessment_client
 from services.policy_grpc import CoverageDecision, get_policy_client
+
+
+class StubAssessmentClient:
+    """Stub léger par défaut pour les tests unitaires API."""
+
+    def __init__(self) -> None:
+        self.assessments: dict[str, dict] = {}
+        self.unavailable = False
+
+    async def fetch_assessment(self, assessment_id: str, request_id=None):
+        if self.unavailable:
+            return None, True
+        return self.assessments.get(assessment_id), False
 
 
 class StubPolicyClient:
@@ -81,13 +95,19 @@ def stub_policy_client():
 
 
 @pytest.fixture
-def client(engine, stub_policy_client):
+def stub_assessment_client():
+    return StubAssessmentClient()
+
+
+@pytest.fixture
+def client(engine, stub_policy_client, stub_assessment_client):
     async def override_session():
         async with AsyncSession(engine, expire_on_commit=False) as session:
             yield session
 
     app.dependency_overrides[get_session] = override_session
     app.dependency_overrides[get_policy_client] = lambda: stub_policy_client
+    app.dependency_overrides[get_assessment_client] = lambda: stub_assessment_client
     with TestClient(app, raise_server_exceptions=False) as c:
         yield c
     app.dependency_overrides.clear()

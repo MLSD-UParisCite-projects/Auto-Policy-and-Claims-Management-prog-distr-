@@ -72,4 +72,5 @@ python -m ruff format --check .
 | **16** | ✅ Fait | Gateway v2 (`api-gateway/`) : client `httpx.AsyncClient` partagé en `lifespan`, auth JWT cookie `httpOnly` (`jean`/`claire`/`admin` bcrypt), rate limit login Redis (5/min/IP), anti-spoofing `X-User-*`, scoping client (`404` anti-fuite) et routes `/api/v1` |
 | **17** | ✅ Fait | Mises à jour temps réel SSE (`GET /api/v1/events/stream`, `XREAD BLOCK 15000` sur `claims.events`, filtrage par rôle/client, `Last-Event-ID`, heartbeat `ping` toutes les 15s) |
 | **18** | ✅ Fait | BFF agrégation KPIs (`GET /claims/stats`, `GET /api/v1/dashboard/kpis` en parallèle + cache Redis 30s + `lossRatio`), schémas typés OpenAPI et `scripts/export_openapi.py` (validé par `openapi-spec-validator` en CI) |
-| **19** | 🔜 Suivant | Triage IA / Straight-Through Processing (STP) dans `claim-service` (`domain/triage.py`, appel `assessment-service`, auto-approbation ≤ 500 € & faible risque) |
+| **19** | ✅ Fait | Triage IA / STP dans `claim-service` (`domain/triage.py`, `services/assessment_client.py` timeout 2s + 1 retry + dégradation gracieuse, snapshot JSONB `claims.assessment` + `priority`, migration `0003`, tests table-driven) |
+| **20** | 🔜 Suivant | Infrastructure Kubernetes (`k8s/infra/` : namespace `auto-insurance`, StatefulSet PostgreSQL + PVC, Redis + PVC, Secrets template, `k8s/kustomization.yaml`) |

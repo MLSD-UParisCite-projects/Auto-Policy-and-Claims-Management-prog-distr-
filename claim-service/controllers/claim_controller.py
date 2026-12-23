@@ -12,6 +12,7 @@ from db import repository
 from db.models import ClaimRow, IdempotencyKeyRow
 from db.session import get_session
 from domain.state_machine import apply, apply_legacy_status, apply_system_transition
+from domain.triage import AssessmentSnapshot, triage_claim
 from events.outbox import CLAIM_CREATED, CLAIM_STATUS_CHANGED, build_outbox_row
 from schemas.claim_schema import (
     NO_NUL,
@@ -24,7 +25,8 @@ from schemas.claim_schema import (
     ClaimWithPolicyResponse,
     TransitionRequest,
 )
-from services.policy_grpc import PolicyGrpcClient, apply_coverage_decision, get_policy_client
+from services.assessment_client import AssessmentClient, get_assessment_client
+from services.policy_grpc import PolicyGrpcClient, get_policy_client
 
 router = APIRouter(prefix="/claims", tags=["Claims"])
 
@@ -41,6 +43,8 @@ def _to_response(row: ClaimRow) -> ClaimResponse:
         approved_amount=row.approved_amount,
         at_fault=row.at_fault,
         assessment_id=row.assessment_id,
+        priority=row.priority,
+        assessment=row.assessment,
         status=ClaimStatus(row.status),
         incident_date=row.incident_date,
         declaration_date=row.declaration_date,
@@ -142,8 +146,10 @@ async def create_claim(
         description="Clé unique d'idempotence (UUID recommandé) pour éviter les doublons",
     ),
     x_user_id: Optional[str] = Header(None, alias="X-User-Id", max_length=128, pattern=NO_NUL),
+    x_request_id: Optional[str] = Header(None, alias="X-Request-ID", max_length=128, pattern=NO_NUL),
     session: AsyncSession = Depends(get_session),
     policy_client: PolicyGrpcClient = Depends(get_policy_client),
+    assessment_client: AssessmentClient = Depends(get_assessment_client),
 ):
     if not idempotency_key or not idempotency_key.strip():
         raise ProblemError(
@@ -171,6 +177,23 @@ async def create_claim(
         claimed_amount=payload.claimed_amount,
     )
 
+    assessment_raw = None
+    assessment_unavailable = False
+    if payload.assessment_id:
+        assessment_raw, assessment_unavailable = await assessment_client.fetch_assessment(
+            payload.assessment_id,
+            request_id=x_request_id,
+        )
+    assessment_snapshot = AssessmentSnapshot.from_dict(assessment_raw) if assessment_raw else None
+
+    outcome = triage_claim(
+        covered=decision.covered,
+        coverage_reasons=decision.reasons,
+        payable_amount=decision.payable_amount,
+        assessment=assessment_snapshot,
+        assessment_unavailable=assessment_unavailable,
+    )
+
     claim_id = await repository.next_claim_id(session)
     row = ClaimRow(
         claim_id=claim_id,
@@ -178,13 +201,16 @@ async def create_claim(
         client_id=decision.client_id,
         description=payload.description,
         claimed_amount=payload.claimed_amount,
+        approved_amount=outcome.approved_amount,
         at_fault=payload.at_fault,
         assessment_id=payload.assessment_id,
+        priority=outcome.priority,
+        assessment=assessment_raw,
         incident_date=payload.incident_date,
         declaration_date=date.today(),
     )
     submit_event = apply_system_transition(row, "submit", actor=x_user_id or "customer")
-    eval_event = apply_coverage_decision(row, decision)
+    eval_event = apply_system_transition(row, outcome.action, reason=outcome.reason, actor="system")
     row.events = [
         repository.event_to_row(claim_id, submit_event),
         repository.event_to_row(claim_id, eval_event),
@@ -268,8 +294,10 @@ async def transition_claim(
 async def update_claim(
     claim_id: ClaimId,
     payload: ClaimUpdate,
+    x_request_id: Optional[str] = Header(None, alias="X-Request-ID", max_length=128, pattern=NO_NUL),
     session: AsyncSession = Depends(get_session),
     policy_client: PolicyGrpcClient = Depends(get_policy_client),
+    assessment_client: AssessmentClient = Depends(get_assessment_client),
 ) -> ClaimResponse:
     claim = await repository.get(session, claim_id)
     if not claim:
@@ -281,16 +309,36 @@ async def update_claim(
         claimed_amount=payload.claimed_amount,
     )
 
+    assessment_raw = claim.assessment
+    assessment_unavailable = False
+    if payload.assessment_id:
+        assessment_raw, assessment_unavailable = await assessment_client.fetch_assessment(
+            payload.assessment_id,
+            request_id=x_request_id,
+        )
+    assessment_snapshot = AssessmentSnapshot.from_dict(assessment_raw) if assessment_raw else None
+
+    outcome = triage_claim(
+        covered=decision.covered,
+        coverage_reasons=decision.reasons,
+        payable_amount=decision.payable_amount,
+        assessment=assessment_snapshot,
+        assessment_unavailable=assessment_unavailable,
+    )
+
     claim.policy_id = payload.policy_id
     claim.client_id = decision.client_id or claim.client_id
     claim.description = payload.description
     claim.claimed_amount = payload.claimed_amount
+    claim.approved_amount = outcome.approved_amount
     claim.at_fault = payload.at_fault
     claim.assessment_id = payload.assessment_id
+    claim.priority = outcome.priority
+    claim.assessment = assessment_raw
     claim.incident_date = payload.incident_date
 
     submit_event = apply_system_transition(claim, "submit", reason="Mise à jour du sinistre.")
-    eval_event = apply_coverage_decision(claim, decision)
+    eval_event = apply_system_transition(claim, outcome.action, reason=outcome.reason, actor="system")
     claim.events.append(repository.event_to_row(claim_id, submit_event))
     claim.events.append(repository.event_to_row(claim_id, eval_event))
     outbox_row = build_outbox_row(

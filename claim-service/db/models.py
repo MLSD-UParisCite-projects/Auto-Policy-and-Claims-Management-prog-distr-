@@ -22,6 +22,10 @@ class ClaimRow(SQLModel, table=True):
     approved_amount: float = 0.0
     at_fault: bool = False
     assessment_id: Optional[str] = Field(default=None, max_length=64)
+    priority: str = Field(default="NORMAL", index=True, max_length=16)
+    assessment: Optional[Dict[str, Any]] = Field(
+        default=None, sa_column=Column(JSON().with_variant(JSONB(), "postgresql"), nullable=True)
+    )
     status: str = Field(default="SUBMITTED", index=True, max_length=32)
     incident_date: date
     declaration_date: date

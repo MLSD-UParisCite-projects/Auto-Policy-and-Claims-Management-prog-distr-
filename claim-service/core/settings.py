@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     http_port: int = 8081
     policy_grpc_target: str = "localhost:50051"
     policy_grpc_timeout: float = 2.0
+    assessment_url: str = "http://localhost:8082"
+    assessment_timeout: float = 2.0
     database_url: str = "postgresql+asyncpg://claims:claims@localhost:5432/claims"
     redis_url: str = "redis://localhost:6379/0"
     events_stream: str = "claims.events"

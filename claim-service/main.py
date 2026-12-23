@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
 
+import httpx
 from fastapi import Depends, FastAPI, Request
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -13,6 +14,7 @@ from core.logging import add_request_logging, setup_logging
 from core.settings import get_settings
 from db.session import dispose_engine, get_session, new_session
 from events.relay import OutboxRelay
+from services.assessment_client import AssessmentClient
 from services.policy_grpc import PolicyGrpcClient
 
 settings = get_settings()
@@ -23,6 +25,18 @@ setup_logging(settings.service_name, settings.log_level)
 async def lifespan(app: FastAPI):
     policy_client = PolicyGrpcClient(settings.policy_grpc_target, timeout=settings.policy_grpc_timeout)
     app.state.policy_client = policy_client
+
+    http_client = httpx.AsyncClient(
+        timeout=httpx.Timeout(settings.assessment_timeout),
+        limits=httpx.Limits(max_connections=50),
+    )
+    app.state.http_client = http_client
+    app.state.assessment_client = AssessmentClient(
+        base_url=settings.assessment_url,
+        http_client=http_client,
+        timeout=settings.assessment_timeout,
+        retries=1,
+    )
 
     redis = None
     relay_task = None
@@ -61,6 +75,7 @@ async def lifespan(app: FastAPI):
             await relay_task
     if redis is not None:
         await redis.aclose()
+    await http_client.aclose()
     await policy_client.close()
     await dispose_engine()
 

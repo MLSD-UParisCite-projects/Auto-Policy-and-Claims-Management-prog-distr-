@@ -128,6 +128,18 @@
             "title": "Approvedamount",
             "type": "number"
           },
+          "assessment": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment"
+          },
           "assessmentId": {
             "anyOf": [
               {
@@ -190,6 +202,15 @@
           },
           "policyId": {
             "title": "Policyid",
+            "type": "string"
+          },
+          "priority": {
+            "default": "NORMAL",
+            "enum": [
+              "NORMAL",
+              "HIGH"
+            ],
+            "title": "Priority",
             "type": "string"
           },
           "rejectionReason": {

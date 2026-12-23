@@ -10,6 +10,7 @@ services:
       LOG_LEVEL: INFO
       POLICY_GRPC_TARGET: policy-service:50051
       POLICY_GRPC_TIMEOUT: "2.0"
+      ASSESSMENT_URL: http://assessment-service:8082
       DATABASE_URL: postgresql+asyncpg://claims:claims@postgres:5432/claims
       SEED_DEMO_DATA: "true"
       REDIS_URL: redis://redis:6379/0

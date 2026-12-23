@@ -129,6 +129,8 @@ class ClaimResponse(CamelModel):
     approved_amount: float
     at_fault: bool
     assessment_id: Optional[str] = None
+    priority: Literal["NORMAL", "HIGH"] = "NORMAL"
+    assessment: Optional[Dict[str, Any]] = None
     status: ClaimStatus
     incident_date: date
     declaration_date: date
