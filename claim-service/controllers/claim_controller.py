@@ -12,6 +12,7 @@ from db import repository
 from db.models import ClaimRow, IdempotencyKeyRow
 from db.session import get_session
 from domain.state_machine import apply, apply_legacy_status, apply_system_transition
+from events.outbox import CLAIM_CREATED, CLAIM_STATUS_CHANGED, build_outbox_row
 from schemas.claim_schema import (
     ClaimCreate,
     ClaimEventResponse,
@@ -112,7 +113,7 @@ async def get_claim_with_policy_details(
     status_code=status.HTTP_201_CREATED,
     response_model=ClaimResponse,
     responses=problem_responses(400, 404, 422, 503),
-    summary="Déclarer un nouveau sinistre (idempotent + vérification gRPC CheckCoverage)",
+    summary="Déclarer un nouveau sinistre (idempotent + vérification gRPC CheckCoverage + outbox)",
 )
 async def create_claim(
     payload: ClaimCreate,
@@ -170,6 +171,16 @@ async def create_claim(
         repository.event_to_row(claim_id, eval_event),
     ]
 
+    outbox_rows = [
+        build_outbox_row(CLAIM_CREATED, row, from_status=None, to_status=submit_event.to_status.value),
+        build_outbox_row(
+            CLAIM_STATUS_CHANGED,
+            row,
+            from_status=eval_event.from_status.value if eval_event.from_status is not None else None,
+            to_status=eval_event.to_status.value,
+        ),
+    ]
+
     response_json = _to_response(row).model_dump(mode="json", by_alias=True)
     idem_row = IdempotencyKeyRow(
         key=key,
@@ -179,7 +190,7 @@ async def create_claim(
     )
 
     try:
-        await repository.add_with_idempotency(session, row, idem_row)
+        await repository.add_with_idempotency(session, row, idem_row, outbox_rows=outbox_rows)
     except IntegrityError:
         await session.rollback()
         raced = await repository.get_idempotency_key(session, key)
@@ -215,7 +226,13 @@ async def transition_claim(
 
     event = apply(claim, payload.action, actor_role=x_user_role, reason=payload.reason, actor=x_user_id)
     claim.events.append(repository.event_to_row(claim_id, event))
-    saved = await repository.save(session, claim)
+    outbox_row = build_outbox_row(
+        CLAIM_STATUS_CHANGED,
+        claim,
+        from_status=event.from_status.value if event.from_status is not None else None,
+        to_status=event.to_status.value,
+    )
+    saved = await repository.save(session, claim, outbox_rows=[outbox_row])
     return _to_response(saved)
 
 
@@ -253,8 +270,14 @@ async def update_claim(
     eval_event = apply_coverage_decision(claim, decision)
     claim.events.append(repository.event_to_row(claim_id, submit_event))
     claim.events.append(repository.event_to_row(claim_id, eval_event))
+    outbox_row = build_outbox_row(
+        CLAIM_STATUS_CHANGED,
+        claim,
+        from_status=eval_event.from_status.value if eval_event.from_status is not None else None,
+        to_status=eval_event.to_status.value,
+    )
 
-    saved = await repository.save(session, claim)
+    saved = await repository.save(session, claim, outbox_rows=[outbox_row])
     return _to_response(saved)
 
 
@@ -280,7 +303,13 @@ async def update_claim_status(
     response.headers["Link"] = f'</claims/{claim_id}/transitions>; rel="successor-version"'
     event = apply_legacy_status(claim, new_status, reason=rejection_reason)
     claim.events.append(repository.event_to_row(claim_id, event))
-    saved = await repository.save(session, claim)
+    outbox_row = build_outbox_row(
+        CLAIM_STATUS_CHANGED,
+        claim,
+        from_status=event.from_status.value if event.from_status is not None else None,
+        to_status=event.to_status.value,
+    )
+    saved = await repository.save(session, claim, outbox_rows=[outbox_row])
     return _to_response(saved)
 
 

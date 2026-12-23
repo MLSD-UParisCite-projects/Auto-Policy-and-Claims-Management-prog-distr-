@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     policy_grpc_target: str = "localhost:50051"
     policy_grpc_timeout: float = 2.0
     database_url: str = "postgresql+asyncpg://claims:claims@localhost:5432/claims"
+    redis_url: str = "redis://localhost:6379/0"
+    events_stream: str = "claims.events"
+    events_maxlen: int = 10000
+    outbox_relay_enabled: bool = True
+    outbox_poll_interval_seconds: float = 0.5
+    outbox_batch_size: int = 50
     idempotency_ttl_hours: int = 24
     idempotency_purge_interval_seconds: int = 86400
     idempotency_purge_enabled: bool = True

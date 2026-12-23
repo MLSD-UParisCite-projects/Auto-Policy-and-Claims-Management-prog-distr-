@@ -67,4 +67,5 @@ python -m ruff format --check .
 | **11** | ✅ Fait | Persistance PostgreSQL pour `claim-service` (SQLModel async, `ClaimRow`, `ClaimEventRow`, `OutboxRow`, migrations Alembic `0001_init.py`, `scripts/seed.py`, contrôleur et client HTTP 100 % `async`) |
 | **12** | ✅ Fait | Soumission idempotente (`Idempotency-Key`, table `idempotency_keys`, hash SHA-256 canonique, purge 24h en `lifespan`, génération serveur `CLM-YYYY-NNNNNN` via séquence PostgreSQL `claim_id_seq`) |
 | **13** | ✅ Fait | Client gRPC `claim-service → policy-service` (`PolicyGrpcClient` partagé en `lifespan`, `CheckCoverage` + `GetPolicy`, deadline `2s`, `gen_proto.sh`, `Dockerfile` multi-stage, tests d'intégration avec `fake_policy_grpc.py`) |
-| **14** | 🔜 Suivant | Transactional Outbox → Redis Streams (`claims.events` en CloudEvents 1.0 + `FOR UPDATE SKIP LOCKED`) |
+| **14** | ✅ Fait | Transactional Outbox → Redis Streams (`events/outbox.py` CloudEvents 1.0, `events/relay.py` avec `FOR UPDATE SKIP LOCKED`, `XADD claims.events MAXLEN ~ 10000`, tests panne/reprise Redis avec `fakeredis`) |
+| **15** | 🔜 Suivant | CI GitHub Actions pour Track M (`.github/workflows/claim-service.yml` et `gateway.yml` : ruff, pytest, Schemathesis, buildx multi-arch, Trivy) |

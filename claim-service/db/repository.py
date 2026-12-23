@@ -1,12 +1,12 @@
 from datetime import date
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 from sqlalchemy import text
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from db.models import ClaimEventRow, ClaimRow, IdempotencyKeyRow, utcnow
+from db.models import ClaimEventRow, ClaimRow, IdempotencyKeyRow, OutboxRow, utcnow
 from domain.state_machine import ClaimEvent
 from schemas.claim_schema import ClaimStatus
 
@@ -59,20 +59,30 @@ async def add_with_idempotency(
     session: AsyncSession,
     claim: ClaimRow,
     idempotency_row: IdempotencyKeyRow,
+    outbox_rows: Sequence[OutboxRow] = (),
 ) -> ClaimRow:
-    """Enregistre le sinistre, sa timeline et la clé d'idempotence dans une seule transaction."""
+    """Enregistre le sinistre, sa timeline, la clé d'idempotence et les événements outbox en 1 transaction."""
     session.add(claim)
     session.add(idempotency_row)
+    for outbox_row in outbox_rows:
+        session.add(outbox_row)
     await session.commit()
     loaded = await get(session, claim.claim_id)
     assert loaded is not None
     return loaded
 
 
-async def save(session: AsyncSession, claim: ClaimRow) -> ClaimRow:
+async def save(
+    session: AsyncSession,
+    claim: ClaimRow,
+    outbox_rows: Sequence[OutboxRow] = (),
+) -> ClaimRow:
+    """Sauvegarde le sinistre, sa timeline et les événements outbox dans une seule transaction."""
     claim.version += 1
     claim.updated_at = utcnow()
     session.add(claim)
+    for outbox_row in outbox_rows:
+        session.add(outbox_row)
     await session.commit()
     loaded = await get(session, claim.claim_id)
     assert loaded is not None
@@ -94,7 +104,6 @@ async def next_claim_id(session: AsyncSession) -> str:
         seq_val = int(result.scalar_one())
         return f"{prefix}{seq_val:06d}"
 
-    # Fallback SQLite (tests locaux) : même format 6 chiffres CLM-YYYY-NNNNNN
     stmt = select(ClaimRow.claim_id).where(ClaimRow.claim_id.like(f"{prefix}%"))
     existing = (await session.exec(stmt)).all()
     max_seq = 0

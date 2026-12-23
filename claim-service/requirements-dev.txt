@@ -4,4 +4,5 @@ pytest-cov==7.1.0
 httpx2==2.16.0
 aiosqlite==0.22.1
 grpcio-tools==1.86.0
+fakeredis==2.41.0
 ruff==0.17.7

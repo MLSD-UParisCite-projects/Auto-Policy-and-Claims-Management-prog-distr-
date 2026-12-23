@@ -10,6 +10,7 @@ from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 os.environ.setdefault("IDEMPOTENCY_PURGE_ENABLED", "false")
+os.environ.setdefault("OUTBOX_RELAY_ENABLED", "false")
 
 import db.models  # noqa: F401
 from core.errors import ProblemError

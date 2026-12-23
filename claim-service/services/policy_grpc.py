@@ -121,7 +121,9 @@ def get_policy_client(request: Request) -> PolicyGrpcClient:
 def apply_coverage_decision(claim: Any, decision: CoverageDecision) -> ClaimEvent:
     """Fait évoluer le sinistre selon la décision CheckCoverage renvoyée par policy-service."""
     if not decision.covered:
-        reason = decision.reasons[0] if decision.reasons else f"La police '{claim.policy_id}' ne couvre pas ce sinistre."
+        reason = (
+            decision.reasons[0] if decision.reasons else f"La police '{claim.policy_id}' ne couvre pas ce sinistre."
+        )
         return apply_system_transition(claim, "auto_reject", reason=reason)
 
     claim.approved_amount = round(decision.payable_amount, 2)
