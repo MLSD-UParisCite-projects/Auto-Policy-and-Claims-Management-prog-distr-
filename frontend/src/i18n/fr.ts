@@ -1,0 +1,80 @@
+export const fr = {
+  app: {
+    name: 'AutoInsure',
+    skipToContent: 'Aller au contenu',
+    mockBanner: 'Mode démonstration : les données affichées sont fictives.',
+  },
+  nav: {
+    label: 'Navigation principale',
+    home: 'Accueil',
+    policies: 'Contrats',
+    claims: 'Sinistres',
+  },
+  theme: {
+    label: 'Thème',
+    system: 'Système',
+    light: 'Clair',
+    dark: 'Sombre',
+  },
+  language: {
+    label: 'Langue',
+    fr: 'Français',
+    en: 'English',
+  },
+  home: {
+    title: 'Bonjour',
+    intro: 'Vos contrats et vos sinistres en un coup d’œil.',
+    activePolicies: 'Contrats actifs',
+    openClaims: 'Sinistres en cours',
+    recentClaims: 'Sinistres récents',
+    seeAll: 'Tout voir',
+  },
+  policies: {
+    title: 'Contrats',
+    intro: 'Les contrats d’assurance auto et leurs garanties.',
+    empty: 'Aucun contrat pour le moment.',
+    columns: {
+      policy: 'Contrat',
+      holder: 'Assuré',
+      vehicle: 'Véhicule',
+      coverage: 'Garantie',
+      premium: 'Prime annuelle',
+      status: 'Statut',
+    },
+    coverage: { TIERS: 'Tiers', TOUS_RISQUES: 'Tous risques', none: 'Non précisée' },
+    status: { ACTIVE: 'Actif', SUSPENDED: 'Suspendu', EXPIRED: 'Expiré' },
+  },
+  claims: {
+    title: 'Sinistres',
+    intro: 'Chaque déclaration, son statut et la prochaine étape.',
+    empty: 'Aucun sinistre déclaré.',
+    claimed: 'Montant déclaré',
+    incident: 'Survenu le {{date}}',
+    status: {
+      SUBMITTED: 'Déclaré',
+      UNDER_REVIEW: 'En cours d’examen',
+      INFO_REQUESTED: 'Précision demandée',
+      APPROVED: 'Accepté',
+      REJECTED: 'Refusé',
+      PAID: 'Payé',
+    },
+    next: {
+      SUBMITTED: 'Analyse automatique en cours.',
+      UNDER_REVIEW: 'Un gestionnaire examine votre dossier.',
+      INFO_REQUESTED: 'Répondez au gestionnaire pour continuer.',
+      APPROVED: 'Le paiement sera effectué sous 5 jours ouvrés.',
+      REJECTED: 'Consultez le motif du refus.',
+      PAID: 'Dossier clos.',
+    },
+  },
+  errors: {
+    title: 'Le chargement a échoué',
+    retry: 'Réessayer',
+    network: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
+    notFoundTitle: 'Page introuvable',
+    notFoundBody: 'Cette adresse ne correspond à aucune page.',
+    backHome: 'Retour à l’accueil',
+  },
+}
+
+export type Messages = typeof fr

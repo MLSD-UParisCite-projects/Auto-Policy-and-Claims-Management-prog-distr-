@@ -1,0 +1,46 @@
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-sunken: #eef1f5;
+  --text: #0f172a;
+  --text-muted: #5b6474;
+  --line: #e3e7ee;
+  --brand: #0f766e;
+  --brand-contrast: #ffffff;
+  --danger: #b91c1c;
+
+  --status-submitted: #64748b;
+  --status-review: #2563eb;
+  --status-info: #b45309;
+  --status-approved: #15803d;
+  --status-rejected: #b91c1c;
+  --status-paid: #7c3aed;
+
+  --radius-card: 12px;
+  --radius-input: 8px;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 1px rgb(15 23 42 / 0.04);
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark {
+  --bg: #0b0f14;
+  --surface: #121821;
+  --surface-sunken: #1a2230;
+  --text: #e6eaf0;
+  --text-muted: #98a2b3;
+  --line: #253041;
+  --brand: #2dd4bf;
+  --brand-contrast: #042f2b;
+  --danger: #f87171;
+
+  --status-submitted: #94a3b8;
+  --status-review: #60a5fa;
+  --status-info: #fbbf24;
+  --status-approved: #4ade80;
+  --status-rejected: #f87171;
+  --status-paid: #a78bfa;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+}

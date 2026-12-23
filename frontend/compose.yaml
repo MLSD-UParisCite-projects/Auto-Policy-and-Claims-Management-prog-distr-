@@ -1,0 +1,16 @@
+services:
+  frontend:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci --no-audit --no-fund && npx vite --host 0.0.0.0 --port 5173 --strictPort"
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_PROXY: ${VITE_API_PROXY:-http://api-gateway:8000}
+      VITE_MOCK: ${VITE_MOCK:-0}
+    volumes:
+      - ./:/app
+      - frontend-node-modules:/app/node_modules
+
+volumes:
+  frontend-node-modules:

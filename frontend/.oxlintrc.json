@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc"
+  ],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ]
+  },
+  "ignorePatterns": [
+    "src/api/generated/**",
+    "src/routeTree.gen.ts",
+    "public/mockServiceWorker.js"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "src/routes/**",
+        "src/components/ui/**",
+        "src/lib/theme.tsx",
+        "src/main.tsx"
+      ],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    }
+  ]
+}

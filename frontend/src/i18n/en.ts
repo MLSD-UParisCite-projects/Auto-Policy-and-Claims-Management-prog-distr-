@@ -1,0 +1,80 @@
+import type { Messages } from './fr'
+
+export const en: Messages = {
+  app: {
+    name: 'AutoInsure',
+    skipToContent: 'Skip to content',
+    mockBanner: 'Demo mode: the data shown is not real.',
+  },
+  nav: {
+    label: 'Main navigation',
+    home: 'Home',
+    policies: 'Policies',
+    claims: 'Claims',
+  },
+  theme: {
+    label: 'Theme',
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark',
+  },
+  language: {
+    label: 'Language',
+    fr: 'Français',
+    en: 'English',
+  },
+  home: {
+    title: 'Hello',
+    intro: 'Your policies and claims at a glance.',
+    activePolicies: 'Active policies',
+    openClaims: 'Open claims',
+    recentClaims: 'Recent claims',
+    seeAll: 'See all',
+  },
+  policies: {
+    title: 'Policies',
+    intro: 'Car insurance policies and their cover.',
+    empty: 'No policies yet.',
+    columns: {
+      policy: 'Policy',
+      holder: 'Policyholder',
+      vehicle: 'Vehicle',
+      coverage: 'Cover',
+      premium: 'Annual premium',
+      status: 'Status',
+    },
+    coverage: { TIERS: 'Third party', TOUS_RISQUES: 'Comprehensive', none: 'Not specified' },
+    status: { ACTIVE: 'Active', SUSPENDED: 'Suspended', EXPIRED: 'Expired' },
+  },
+  claims: {
+    title: 'Claims',
+    intro: 'Every claim, its status and what happens next.',
+    empty: 'No claims yet.',
+    claimed: 'Amount claimed',
+    incident: 'Happened on {{date}}',
+    status: {
+      SUBMITTED: 'Submitted',
+      UNDER_REVIEW: 'Under review',
+      INFO_REQUESTED: 'Information requested',
+      APPROVED: 'Approved',
+      REJECTED: 'Rejected',
+      PAID: 'Paid',
+    },
+    next: {
+      SUBMITTED: 'Automatic check in progress.',
+      UNDER_REVIEW: 'An adjuster is reviewing your claim.',
+      INFO_REQUESTED: 'Reply to the adjuster to continue.',
+      APPROVED: 'Payment will be made within 5 working days.',
+      REJECTED: 'See the reason for the decision.',
+      PAID: 'Claim closed.',
+    },
+  },
+  errors: {
+    title: 'Loading failed',
+    retry: 'Try again',
+    network: 'The server is not responding. Check your connection and try again.',
+    notFoundTitle: 'Page not found',
+    notFoundBody: 'This address does not match any page.',
+    backHome: 'Back to home',
+  },
+}
