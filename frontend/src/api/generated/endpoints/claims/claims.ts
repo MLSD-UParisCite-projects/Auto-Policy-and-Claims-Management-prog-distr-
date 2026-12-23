@@ -6,16 +6,20 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -174,82 +178,52 @@ export const createClaim = async ( options?: Parameters<typeof apiFetch>[1]): Pr
 
 
 
-export const getCreateClaimQueryKey = () => {
-    const queryKey = [
-    'POST', `/api/v1/claims`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof createClaim>>, ProblemDetail>;
+export const getCreateClaimMutationKey = () => ['createClaim'] as const;
+
+export const getCreateClaimMutationOptions = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClaim>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClaim>>, TError,void, TContext> => {
+
+const mutationKey = getCreateClaimMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClaim>>, void> = () => {
+
+
+          return  createClaim(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateClaimMutationResult = NonNullable<Awaited<ReturnType<typeof createClaim>>>
+
+    export type CreateClaimMutationError = ProblemDetail
+
+
+    /** @summary Déclarer un sinistre (customer uniquement, Idempotency-Key requis) */
+export const useCreateClaim = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClaim>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createClaim>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCreateClaimMutationOptions(options), queryClient);
     }
-
-
-export const getCreateClaimQueryOptions = <TData = Awaited<ReturnType<typeof createClaim>>, TError = ProblemDetail>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createClaim>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCreateClaimQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof createClaim>>> = ({ signal }) => createClaim({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof createClaim>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createClaim>>, TError> }
-}
-
-export type CreateClaimQueryResult = NonNullable<Awaited<ReturnType<typeof createClaim>>>
-export type CreateClaimQueryError = ProblemDetail
-
-
-/** @summary Déclarer un sinistre (customer uniquement, Idempotency-Key requis) */
-export function useCreateClaim<TData = Awaited<ReturnType<typeof createClaim>>, TError = ProblemDetail>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof createClaim>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createClaim>>,
-          TError,
-          Awaited<ReturnType<typeof createClaim>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createClaim>>, TError> }
-/** @summary Déclarer un sinistre (customer uniquement, Idempotency-Key requis) */
-export function useCreateClaim<TData = Awaited<ReturnType<typeof createClaim>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createClaim>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createClaim>>,
-          TError,
-          Awaited<ReturnType<typeof createClaim>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createClaim>>, TError> }
-/** @summary Déclarer un sinistre (customer uniquement, Idempotency-Key requis) */
-export function useCreateClaim<TData = Awaited<ReturnType<typeof createClaim>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createClaim>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createClaim>>, TError> }
-/** @summary Déclarer un sinistre (customer uniquement, Idempotency-Key requis) */
-export function useCreateClaim<TData = Awaited<ReturnType<typeof createClaim>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createClaim>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createClaim>>, TError> } {
-
-  const queryOptions = getCreateClaimQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createClaim>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const getGetClaimUrl = (claimId: string,) => {
+    export const getGetClaimUrl = (claimId: string,) => {
 
 
 
@@ -376,78 +350,48 @@ export const transitionClaim = async (claimId: string, options?: Parameters<type
 
 
 
-export const getTransitionClaimQueryKey = (claimId: string,) => {
-    const queryKey = [
-    'POST', `/api/v1/claims/${claimId}/transitions`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof transitionClaim>>, ProblemDetail>;
+export const getTransitionClaimMutationKey = () => ['transitionClaim'] as const;
+
+export const getTransitionClaimMutationOptions = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionClaim>>, TError,TransitionClaimMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof transitionClaim>>, TError,TransitionClaimMutationVariables, TContext> => {
+
+const mutationKey = getTransitionClaimMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transitionClaim>>, TransitionClaimMutationVariables> = (props) => {
+          const {claimId} = props ?? {};
+
+          return  transitionClaim(claimId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransitionClaimMutationResult = NonNullable<Awaited<ReturnType<typeof transitionClaim>>>
+
+    export type TransitionClaimMutationError = ProblemDetail
+    export type TransitionClaimMutationVariables = {claimId: string}
+
+    /** @summary Appliquer une transition de statut sur un sinistre */
+export const useTransitionClaim = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionClaim>>, TError,TransitionClaimMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transitionClaim>>,
+        TError,
+        TransitionClaimMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTransitionClaimMutationOptions(options), queryClient);
     }
-
-
-export const getTransitionClaimQueryOptions = <TData = Awaited<ReturnType<typeof transitionClaim>>, TError = ProblemDetail>(claimId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transitionClaim>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getTransitionClaimQueryKey(claimId);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof transitionClaim>>> = ({ signal }) => transitionClaim(claimId, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: claimId !== null && claimId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof transitionClaim>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof transitionClaim>>, TError> }
-}
-
-export type TransitionClaimQueryResult = NonNullable<Awaited<ReturnType<typeof transitionClaim>>>
-export type TransitionClaimQueryError = ProblemDetail
-
-
-/** @summary Appliquer une transition de statut sur un sinistre */
-export function useTransitionClaim<TData = Awaited<ReturnType<typeof transitionClaim>>, TError = ProblemDetail>(
- claimId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof transitionClaim>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof transitionClaim>>,
-          TError,
-          Awaited<ReturnType<typeof transitionClaim>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof transitionClaim>>, TError> }
-/** @summary Appliquer une transition de statut sur un sinistre */
-export function useTransitionClaim<TData = Awaited<ReturnType<typeof transitionClaim>>, TError = ProblemDetail>(
- claimId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transitionClaim>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof transitionClaim>>,
-          TError,
-          Awaited<ReturnType<typeof transitionClaim>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof transitionClaim>>, TError> }
-/** @summary Appliquer une transition de statut sur un sinistre */
-export function useTransitionClaim<TData = Awaited<ReturnType<typeof transitionClaim>>, TError = ProblemDetail>(
- claimId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transitionClaim>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof transitionClaim>>, TError> }
-/** @summary Appliquer une transition de statut sur un sinistre */
-export function useTransitionClaim<TData = Awaited<ReturnType<typeof transitionClaim>>, TError = ProblemDetail>(
- claimId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transitionClaim>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof transitionClaim>>, TError> } {
-
-  const queryOptions = getTransitionClaimQueryOptions(claimId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof transitionClaim>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-

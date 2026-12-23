@@ -1,39 +1,22 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { setupServer } from 'msw/node'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { ThemeProvider } from '@/lib/theme'
-import { handlers } from '@/mocks/handlers'
-import { routeTree } from '@/routeTree.gen'
+import { signInMock, signOutMock } from '@/mocks/auth'
 
-const server = setupServer(...handlers)
+import { renderApp, server } from './render'
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
-afterEach(() => server.resetHandlers())
+beforeEach(() => signInMock('jean'))
+afterEach(() => {
+  server.resetHandlers()
+  signOutMock()
+})
 afterAll(() => server.close())
-
-function renderAt(path: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createRouter({
-    routeTree,
-    context: { queryClient },
-    history: createMemoryHistory({ initialEntries: [path] }),
-  })
-  render(
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </ThemeProvider>,
-  )
-}
 
 describe('pages with generated mocks', () => {
   it('lists claims with their status and next step', async () => {
-    renderAt('/claims')
+    renderApp('/claims')
     const cards = await screen.findAllByRole('article', {}, { timeout: 3000 })
     expect(cards.length).toBeGreaterThanOrEqual(3)
     expect(within(cards[0]).getByText(/^CLM-2026-\d{6}$/)).toBeInTheDocument()
@@ -41,9 +24,15 @@ describe('pages with generated mocks', () => {
   })
 
   it('lists policies in a table', async () => {
-    renderAt('/policies')
+    renderApp('/policies')
     expect(await screen.findAllByText(/^POL-2026-\d{3}$/, {}, { timeout: 3000 })).not.toHaveLength(0)
     expect(screen.getByRole('columnheader', { name: 'Prime annuelle' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Mes contrats' })).toBeInTheDocument()
+  })
+
+  it('greets the customer by first name', async () => {
+    renderApp('/home')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bonjour Jean' })).toBeInTheDocument()
   })
 
   it('shows the server problem detail and a retry button', async () => {
@@ -55,19 +44,19 @@ describe('pages with generated mocks', () => {
         ),
       ),
     )
-    renderAt('/claims')
+    renderApp('/claims')
     expect(await screen.findByText('Le service des sinistres est indisponible.', {}, { timeout: 3000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument()
   })
 
   it('shows an empty state with no claims', async () => {
     server.use(http.get('*/api/v1/claims', () => HttpResponse.json([])))
-    renderAt('/claims')
+    renderApp('/claims')
     expect(await screen.findByText('Aucun sinistre déclaré.', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
   it('shows a not-found page for unknown addresses', async () => {
-    renderAt('/nope')
+    renderApp('/nope')
     expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeInTheDocument()
   })
 })

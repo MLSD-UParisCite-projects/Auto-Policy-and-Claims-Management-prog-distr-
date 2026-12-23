@@ -6,16 +6,20 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -176,82 +180,52 @@ export const createPolicy = async ( options?: Parameters<typeof apiFetch>[1]): P
 
 
 
-export const getCreatePolicyQueryKey = () => {
-    const queryKey = [
-    'POST', `/api/v1/policies`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof createPolicy>>, ProblemDetail>;
+export const getCreatePolicyMutationKey = () => ['createPolicy'] as const;
+
+export const getCreatePolicyMutationOptions = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPolicy>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPolicy>>, TError,void, TContext> => {
+
+const mutationKey = getCreatePolicyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPolicy>>, void> = () => {
+
+
+          return  createPolicy(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePolicyMutationResult = NonNullable<Awaited<ReturnType<typeof createPolicy>>>
+
+    export type CreatePolicyMutationError = ProblemDetail
+
+
+    /** @summary Créer une police (admin uniquement) */
+export const useCreatePolicy = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPolicy>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPolicy>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCreatePolicyMutationOptions(options), queryClient);
     }
-
-
-export const getCreatePolicyQueryOptions = <TData = Awaited<ReturnType<typeof createPolicy>>, TError = ProblemDetail>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createPolicy>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCreatePolicyQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof createPolicy>>> = ({ signal }) => createPolicy({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof createPolicy>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createPolicy>>, TError> }
-}
-
-export type CreatePolicyQueryResult = NonNullable<Awaited<ReturnType<typeof createPolicy>>>
-export type CreatePolicyQueryError = ProblemDetail
-
-
-/** @summary Créer une police (admin uniquement) */
-export function useCreatePolicy<TData = Awaited<ReturnType<typeof createPolicy>>, TError = ProblemDetail>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof createPolicy>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createPolicy>>,
-          TError,
-          Awaited<ReturnType<typeof createPolicy>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createPolicy>>, TError> }
-/** @summary Créer une police (admin uniquement) */
-export function useCreatePolicy<TData = Awaited<ReturnType<typeof createPolicy>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createPolicy>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createPolicy>>,
-          TError,
-          Awaited<ReturnType<typeof createPolicy>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createPolicy>>, TError> }
-/** @summary Créer une police (admin uniquement) */
-export function useCreatePolicy<TData = Awaited<ReturnType<typeof createPolicy>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createPolicy>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createPolicy>>, TError> }
-/** @summary Créer une police (admin uniquement) */
-export function useCreatePolicy<TData = Awaited<ReturnType<typeof createPolicy>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createPolicy>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createPolicy>>, TError> } {
-
-  const queryOptions = getCreatePolicyQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createPolicy>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const getDeletePolicyUrl = (policyId: string,) => {
+    export const getDeletePolicyUrl = (policyId: string,) => {
 
 
 
@@ -277,82 +251,52 @@ export const deletePolicy = async (policyId: string, options?: Parameters<typeof
 
 
 
-export const getDeletePolicyQueryKey = (policyId: string,) => {
-    const queryKey = [
-    'DELETE', `/api/v1/policies/${policyId}`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof deletePolicy>>, ProblemDetail>;
+export const getDeletePolicyMutationKey = () => ['deletePolicy'] as const;
+
+export const getDeletePolicyMutationOptions = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePolicy>>, TError,DeletePolicyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePolicy>>, TError,DeletePolicyMutationVariables, TContext> => {
+
+const mutationKey = getDeletePolicyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePolicy>>, DeletePolicyMutationVariables> = (props) => {
+          const {policyId} = props ?? {};
+
+          return  deletePolicy(policyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePolicyMutationResult = NonNullable<Awaited<ReturnType<typeof deletePolicy>>>
+
+    export type DeletePolicyMutationError = ProblemDetail
+    export type DeletePolicyMutationVariables = {policyId: string}
+
+    /** @summary Supprimer une police (admin uniquement) */
+export const useDeletePolicy = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePolicy>>, TError,DeletePolicyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePolicy>>,
+        TError,
+        DeletePolicyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePolicyMutationOptions(options), queryClient);
     }
-
-
-export const getDeletePolicyQueryOptions = <TData = Awaited<ReturnType<typeof deletePolicy>>, TError = ProblemDetail>(policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deletePolicy>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getDeletePolicyQueryKey(policyId);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof deletePolicy>>> = ({ signal }) => deletePolicy(policyId, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: policyId !== null && policyId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof deletePolicy>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof deletePolicy>>, TError> }
-}
-
-export type DeletePolicyQueryResult = NonNullable<Awaited<ReturnType<typeof deletePolicy>>>
-export type DeletePolicyQueryError = ProblemDetail
-
-
-/** @summary Supprimer une police (admin uniquement) */
-export function useDeletePolicy<TData = Awaited<ReturnType<typeof deletePolicy>>, TError = ProblemDetail>(
- policyId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof deletePolicy>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof deletePolicy>>,
-          TError,
-          Awaited<ReturnType<typeof deletePolicy>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof deletePolicy>>, TError> }
-/** @summary Supprimer une police (admin uniquement) */
-export function useDeletePolicy<TData = Awaited<ReturnType<typeof deletePolicy>>, TError = ProblemDetail>(
- policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deletePolicy>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof deletePolicy>>,
-          TError,
-          Awaited<ReturnType<typeof deletePolicy>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof deletePolicy>>, TError> }
-/** @summary Supprimer une police (admin uniquement) */
-export function useDeletePolicy<TData = Awaited<ReturnType<typeof deletePolicy>>, TError = ProblemDetail>(
- policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deletePolicy>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof deletePolicy>>, TError> }
-/** @summary Supprimer une police (admin uniquement) */
-export function useDeletePolicy<TData = Awaited<ReturnType<typeof deletePolicy>>, TError = ProblemDetail>(
- policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deletePolicy>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof deletePolicy>>, TError> } {
-
-  const queryOptions = getDeletePolicyQueryOptions(policyId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof deletePolicy>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const getGetPolicyUrl = (policyId: string,) => {
+    export const getGetPolicyUrl = (policyId: string,) => {
 
 
 
@@ -479,82 +423,52 @@ export const updatePolicy = async (policyId: string, options?: Parameters<typeof
 
 
 
-export const getUpdatePolicyQueryKey = (policyId: string,) => {
-    const queryKey = [
-    'PUT', `/api/v1/policies/${policyId}`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof updatePolicy>>, ProblemDetail>;
+export const getUpdatePolicyMutationKey = () => ['updatePolicy'] as const;
+
+export const getUpdatePolicyMutationOptions = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePolicy>>, TError,UpdatePolicyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePolicy>>, TError,UpdatePolicyMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePolicyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePolicy>>, UpdatePolicyMutationVariables> = (props) => {
+          const {policyId} = props ?? {};
+
+          return  updatePolicy(policyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePolicyMutationResult = NonNullable<Awaited<ReturnType<typeof updatePolicy>>>
+
+    export type UpdatePolicyMutationError = ProblemDetail
+    export type UpdatePolicyMutationVariables = {policyId: string}
+
+    /** @summary Mettre à jour une police (admin uniquement, If-Match requis) */
+export const useUpdatePolicy = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePolicy>>, TError,UpdatePolicyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePolicy>>,
+        TError,
+        UpdatePolicyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePolicyMutationOptions(options), queryClient);
     }
-
-
-export const getUpdatePolicyQueryOptions = <TData = Awaited<ReturnType<typeof updatePolicy>>, TError = ProblemDetail>(policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updatePolicy>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getUpdatePolicyQueryKey(policyId);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof updatePolicy>>> = ({ signal }) => updatePolicy(policyId, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: policyId !== null && policyId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof updatePolicy>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof updatePolicy>>, TError> }
-}
-
-export type UpdatePolicyQueryResult = NonNullable<Awaited<ReturnType<typeof updatePolicy>>>
-export type UpdatePolicyQueryError = ProblemDetail
-
-
-/** @summary Mettre à jour une police (admin uniquement, If-Match requis) */
-export function useUpdatePolicy<TData = Awaited<ReturnType<typeof updatePolicy>>, TError = ProblemDetail>(
- policyId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof updatePolicy>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof updatePolicy>>,
-          TError,
-          Awaited<ReturnType<typeof updatePolicy>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof updatePolicy>>, TError> }
-/** @summary Mettre à jour une police (admin uniquement, If-Match requis) */
-export function useUpdatePolicy<TData = Awaited<ReturnType<typeof updatePolicy>>, TError = ProblemDetail>(
- policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updatePolicy>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof updatePolicy>>,
-          TError,
-          Awaited<ReturnType<typeof updatePolicy>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof updatePolicy>>, TError> }
-/** @summary Mettre à jour une police (admin uniquement, If-Match requis) */
-export function useUpdatePolicy<TData = Awaited<ReturnType<typeof updatePolicy>>, TError = ProblemDetail>(
- policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updatePolicy>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof updatePolicy>>, TError> }
-/** @summary Mettre à jour une police (admin uniquement, If-Match requis) */
-export function useUpdatePolicy<TData = Awaited<ReturnType<typeof updatePolicy>>, TError = ProblemDetail>(
- policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updatePolicy>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof updatePolicy>>, TError> } {
-
-  const queryOptions = getUpdatePolicyQueryOptions(policyId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof updatePolicy>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const getGetPolicyHistoryUrl = (policyId: string,) => {
+    export const getGetPolicyHistoryUrl = (policyId: string,) => {
 
 
 
@@ -681,78 +595,48 @@ export const patchPolicyStatus = async (policyId: string, options?: Parameters<t
 
 
 
-export const getPatchPolicyStatusQueryKey = (policyId: string,) => {
-    const queryKey = [
-    'PATCH', `/api/v1/policies/${policyId}/status`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof patchPolicyStatus>>, ProblemDetail>;
+export const getPatchPolicyStatusMutationKey = () => ['patchPolicyStatus'] as const;
+
+export const getPatchPolicyStatusMutationOptions = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchPolicyStatus>>, TError,PatchPolicyStatusMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchPolicyStatus>>, TError,PatchPolicyStatusMutationVariables, TContext> => {
+
+const mutationKey = getPatchPolicyStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchPolicyStatus>>, PatchPolicyStatusMutationVariables> = (props) => {
+          const {policyId} = props ?? {};
+
+          return  patchPolicyStatus(policyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchPolicyStatusMutationResult = NonNullable<Awaited<ReturnType<typeof patchPolicyStatus>>>
+
+    export type PatchPolicyStatusMutationError = ProblemDetail
+    export type PatchPolicyStatusMutationVariables = {policyId: string}
+
+    /** @summary Changer le statut d'une police (admin uniquement, If-Match requis) */
+export const usePatchPolicyStatus = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchPolicyStatus>>, TError,PatchPolicyStatusMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof patchPolicyStatus>>,
+        TError,
+        PatchPolicyStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPatchPolicyStatusMutationOptions(options), queryClient);
     }
-
-
-export const getPatchPolicyStatusQueryOptions = <TData = Awaited<ReturnType<typeof patchPolicyStatus>>, TError = ProblemDetail>(policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof patchPolicyStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPatchPolicyStatusQueryKey(policyId);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof patchPolicyStatus>>> = ({ signal }) => patchPolicyStatus(policyId, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: policyId !== null && policyId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof patchPolicyStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof patchPolicyStatus>>, TError> }
-}
-
-export type PatchPolicyStatusQueryResult = NonNullable<Awaited<ReturnType<typeof patchPolicyStatus>>>
-export type PatchPolicyStatusQueryError = ProblemDetail
-
-
-/** @summary Changer le statut d'une police (admin uniquement, If-Match requis) */
-export function usePatchPolicyStatus<TData = Awaited<ReturnType<typeof patchPolicyStatus>>, TError = ProblemDetail>(
- policyId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof patchPolicyStatus>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof patchPolicyStatus>>,
-          TError,
-          Awaited<ReturnType<typeof patchPolicyStatus>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof patchPolicyStatus>>, TError> }
-/** @summary Changer le statut d'une police (admin uniquement, If-Match requis) */
-export function usePatchPolicyStatus<TData = Awaited<ReturnType<typeof patchPolicyStatus>>, TError = ProblemDetail>(
- policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof patchPolicyStatus>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof patchPolicyStatus>>,
-          TError,
-          Awaited<ReturnType<typeof patchPolicyStatus>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof patchPolicyStatus>>, TError> }
-/** @summary Changer le statut d'une police (admin uniquement, If-Match requis) */
-export function usePatchPolicyStatus<TData = Awaited<ReturnType<typeof patchPolicyStatus>>, TError = ProblemDetail>(
- policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof patchPolicyStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof patchPolicyStatus>>, TError> }
-/** @summary Changer le statut d'une police (admin uniquement, If-Match requis) */
-export function usePatchPolicyStatus<TData = Awaited<ReturnType<typeof patchPolicyStatus>>, TError = ProblemDetail>(
- policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof patchPolicyStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof patchPolicyStatus>>, TError> } {
-
-  const queryOptions = getPatchPolicyStatusQueryOptions(policyId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof patchPolicyStatus>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-

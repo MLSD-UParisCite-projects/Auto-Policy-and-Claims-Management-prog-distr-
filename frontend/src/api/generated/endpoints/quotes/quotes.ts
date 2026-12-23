@@ -6,18 +6,13 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
-  useQuery
+  useMutation
 } from '@tanstack/react-query';
 import type {
-  DataTag,
-  DefinedInitialDataOptions,
-  DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
-  QueryFunction,
-  QueryKey,
-  UndefinedInitialDataOptions,
-  UseQueryOptions,
-  UseQueryResult
+  UseMutationOptions,
+  UseMutationResult
 } from '@tanstack/react-query';
 
 import type {
@@ -31,21 +26,6 @@ import { apiFetch } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-
-const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
-  const result = { queryKey } as T & { queryKey: K };
-  for (const key of Object.keys(query)) {
-    // The explicit queryKey always wins, matching the previous
-    // `{ ...query, queryKey }` spread where it was set last.
-    if (key === 'queryKey') continue;
-    Object.defineProperty(result, key, {
-      enumerable: true,
-      configurable: true,
-      get: () => (query as Record<string, unknown>)[key],
-    });
-  }
-  return result;
-};
 
 export const getCreateQuoteUrl = () => {
 
@@ -73,78 +53,48 @@ export const createQuote = async ( options?: Parameters<typeof apiFetch>[1]): Pr
 
 
 
-export const getCreateQuoteQueryKey = () => {
-    const queryKey = [
-    'POST', `/api/v1/quotes`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof createQuote>>, ProblemDetail>;
+export const getCreateQuoteMutationKey = () => ['createQuote'] as const;
+
+export const getCreateQuoteMutationOptions = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuote>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createQuote>>, TError,void, TContext> => {
+
+const mutationKey = getCreateQuoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createQuote>>, void> = () => {
+
+
+          return  createQuote(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof createQuote>>>
+
+    export type CreateQuoteMutationError = ProblemDetail
+
+
+    /** @summary Simuler un devis d'assurance auto */
+export const useCreateQuote = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuote>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createQuote>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCreateQuoteMutationOptions(options), queryClient);
     }
-
-
-export const getCreateQuoteQueryOptions = <TData = Awaited<ReturnType<typeof createQuote>>, TError = ProblemDetail>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createQuote>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCreateQuoteQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof createQuote>>> = ({ signal }) => createQuote({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof createQuote>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createQuote>>, TError> }
-}
-
-export type CreateQuoteQueryResult = NonNullable<Awaited<ReturnType<typeof createQuote>>>
-export type CreateQuoteQueryError = ProblemDetail
-
-
-/** @summary Simuler un devis d'assurance auto */
-export function useCreateQuote<TData = Awaited<ReturnType<typeof createQuote>>, TError = ProblemDetail>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof createQuote>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createQuote>>,
-          TError,
-          Awaited<ReturnType<typeof createQuote>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createQuote>>, TError> }
-/** @summary Simuler un devis d'assurance auto */
-export function useCreateQuote<TData = Awaited<ReturnType<typeof createQuote>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createQuote>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createQuote>>,
-          TError,
-          Awaited<ReturnType<typeof createQuote>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createQuote>>, TError> }
-/** @summary Simuler un devis d'assurance auto */
-export function useCreateQuote<TData = Awaited<ReturnType<typeof createQuote>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createQuote>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createQuote>>, TError> }
-/** @summary Simuler un devis d'assurance auto */
-export function useCreateQuote<TData = Awaited<ReturnType<typeof createQuote>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createQuote>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createQuote>>, TError> } {
-
-  const queryOptions = getCreateQuoteQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createQuote>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-

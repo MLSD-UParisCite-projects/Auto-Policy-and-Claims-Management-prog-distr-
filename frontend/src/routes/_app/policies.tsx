@@ -8,18 +8,26 @@ import { PolicyStatusBadge } from '@/components/status-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatMoney } from '@/lib/format'
+import { allow, useSession } from '@/lib/session'
 
-export const Route = createFileRoute('/policies')({ component: PoliciesPage })
+export const Route = createFileRoute('/_app/policies')({
+  beforeLoad: allow('customer', 'admin'),
+  component: PoliciesPage,
+})
 
 const COLUMNS = ['policy', 'holder', 'vehicle', 'coverage', 'premium', 'status'] as const
 
 function PoliciesPage() {
   const { t, i18n } = useTranslation()
+  const user = useSession()
   const policies = useListPolicies()
   const items = policies.data?.items ?? []
   return (
     <>
-      <PageHeader title={t('policies.title')} intro={t('policies.intro')} />
+      <PageHeader
+        title={user?.role === 'customer' ? t('nav.customer.policies') : t('policies.title')}
+        intro={t('policies.intro')}
+      />
       {policies.isError && <QueryError error={policies.error} onRetry={() => void policies.refetch()} />}
       {policies.isSuccess && items.length === 0 && <EmptyState icon={<CarFront />}>{t('policies.empty')}</EmptyState>}
       {(policies.isPending || items.length > 0) && (

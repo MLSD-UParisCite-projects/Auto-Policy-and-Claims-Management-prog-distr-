@@ -25,7 +25,8 @@
         "src/routes/**",
         "src/components/ui/**",
         "src/lib/theme.tsx",
-        "src/main.tsx"
+        "src/main.tsx",
+        "src/app.tsx"
       ],
       "rules": {
         "react/only-export-components": "off"

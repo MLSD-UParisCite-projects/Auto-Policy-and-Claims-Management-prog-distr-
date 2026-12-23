@@ -30,7 +30,7 @@ export default defineConfig({
   plugins: [tanstackRouter({
       target: 'react',
       autoCodeSplitting: true,
-      codeSplittingOptions: { splitBehavior: ({ routeId }) => (routeId === '/' ? [] : undefined) },
+      codeSplittingOptions: { splitBehavior: ({ routeId }) => (routeId === '/login' ? [] : undefined) },
     }), react(), tailwindcss(), preloadLatinFont()],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },

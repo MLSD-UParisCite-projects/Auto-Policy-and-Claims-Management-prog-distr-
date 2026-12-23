@@ -7,8 +7,12 @@ import { PageHeader, QueryError } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ClaimCard, ClaimCardSkeleton } from '@/features/claim-card'
+import { allow, useSession } from '@/lib/session'
 
-export const Route = createFileRoute('/')({ component: HomePage })
+export const Route = createFileRoute('/_app/home')({
+  beforeLoad: allow('customer'),
+  component: HomePage,
+})
 
 const CLOSED = new Set(['REJECTED', 'PAID'])
 
@@ -25,6 +29,7 @@ function Figure({ label, value }: { label: string; value: number | undefined }) 
 
 function HomePage() {
   const { t } = useTranslation()
+  const user = useSession()
   const policies = useListPolicies()
   const claims = useListClaims()
   const recent = [...(claims.data ?? [])]
@@ -32,7 +37,7 @@ function HomePage() {
     .slice(0, 3)
   return (
     <>
-      <PageHeader title={t('home.title')} intro={t('home.intro')} />
+      <PageHeader title={t('home.title', { name: user?.name.split(' ')[0] ?? '' })} intro={t('home.intro')} />
       <dl className="mb-10 grid gap-4 sm:grid-cols-2">
         <Figure
           label={t('home.activePolicies')}

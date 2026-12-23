@@ -9,86 +9,267 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as ClaimsRouteImport } from './routes/claims'
-import { Route as PoliciesRouteImport } from './routes/policies'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as App403RouteImport } from './routes/_app/403'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppPoliciesRouteImport } from './routes/_app/policies'
+import { Route as AppReviewRouteImport } from './routes/_app/review'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppClaimsIndexRouteImport } from './routes/_app/claims/index'
+import { Route as AppClaimsNewRouteImport } from './routes/_app/claims/new'
 
-const IndexRoute = IndexRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ClaimsRoute = ClaimsRouteImport.update({
-  id: '/claims',
-  path: '/claims',
-  getParentRoute: () => rootRouteImport,
+const App403Route = App403RouteImport.update({
+  id: '/403',
+  path: '/403',
+  getParentRoute: () => AppRoute,
 } as any)
-const PoliciesRoute = PoliciesRouteImport.update({
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHomeRoute = AppHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPoliciesRoute = AppPoliciesRouteImport.update({
   id: '/policies',
   path: '/policies',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReviewRoute = AppReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClaimsIndexRoute = AppClaimsIndexRouteImport.update({
+  id: '/claims/',
+  path: '/claims/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClaimsNewRoute = AppClaimsNewRouteImport.update({
+  id: '/claims/new',
+  path: '/claims/new',
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/claims': typeof ClaimsRoute
-  '/policies': typeof PoliciesRoute
+  '/': typeof AppIndexRoute
+  '/login': typeof LoginRoute
+  '/403': typeof App403Route
+  '/dashboard': typeof AppDashboardRoute
+  '/home': typeof AppHomeRoute
+  '/policies': typeof AppPoliciesRoute
+  '/review': typeof AppReviewRoute
+  '/settings': typeof AppSettingsRoute
+  '/claims/new': typeof AppClaimsNewRoute
+  '/claims/': typeof AppClaimsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/claims': typeof ClaimsRoute
-  '/policies': typeof PoliciesRoute
+  '/login': typeof LoginRoute
+  '/403': typeof App403Route
+  '/dashboard': typeof AppDashboardRoute
+  '/home': typeof AppHomeRoute
+  '/policies': typeof AppPoliciesRoute
+  '/review': typeof AppReviewRoute
+  '/settings': typeof AppSettingsRoute
+  '/': typeof AppIndexRoute
+  '/claims/new': typeof AppClaimsNewRoute
+  '/claims': typeof AppClaimsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/claims': typeof ClaimsRoute
-  '/policies': typeof PoliciesRoute
+  '/_app': typeof AppRouteWithChildren
+  '/login': typeof LoginRoute
+  '/_app/403': typeof App403Route
+  '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/home': typeof AppHomeRoute
+  '/_app/policies': typeof AppPoliciesRoute
+  '/_app/review': typeof AppReviewRoute
+  '/_app/settings': typeof AppSettingsRoute
+  '/_app/': typeof AppIndexRoute
+  '/_app/claims/new': typeof AppClaimsNewRoute
+  '/_app/claims/': typeof AppClaimsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/claims' | '/policies'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/403'
+    | '/dashboard'
+    | '/home'
+    | '/policies'
+    | '/review'
+    | '/settings'
+    | '/claims/new'
+    | '/claims/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/claims' | '/policies'
-  id: '__root__' | '/' | '/claims' | '/policies'
+  to:
+    | '/login'
+    | '/403'
+    | '/dashboard'
+    | '/home'
+    | '/policies'
+    | '/review'
+    | '/settings'
+    | '/'
+    | '/claims/new'
+    | '/claims'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/login'
+    | '/_app/403'
+    | '/_app/dashboard'
+    | '/_app/home'
+    | '/_app/policies'
+    | '/_app/review'
+    | '/_app/settings'
+    | '/_app/'
+    | '/_app/claims/new'
+    | '/_app/claims/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ClaimsRoute: typeof ClaimsRoute
-  PoliciesRoute: typeof PoliciesRoute
+  AppRoute: typeof AppRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/claims': {
-      id: '/claims'
-      path: '/claims'
-      fullPath: '/claims'
-      preLoaderRoute: typeof ClaimsRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_app/403': {
+      id: '/_app/403'
+      path: '/403'
+      fullPath: '/403'
+      preLoaderRoute: typeof App403RouteImport
+      parentRoute: typeof AppRoute
     }
-    '/policies': {
-      id: '/policies'
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/home': {
+      id: '/_app/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/policies': {
+      id: '/_app/policies'
       path: '/policies'
       fullPath: '/policies'
-      preLoaderRoute: typeof PoliciesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppPoliciesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/review': {
+      id: '/_app/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof AppReviewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/claims/': {
+      id: '/_app/claims/'
+      path: '/claims'
+      fullPath: '/claims/'
+      preLoaderRoute: typeof AppClaimsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/claims/new': {
+      id: '/_app/claims/new'
+      path: '/claims/new'
+      fullPath: '/claims/new'
+      preLoaderRoute: typeof AppClaimsNewRouteImport
+      parentRoute: typeof AppRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  App403Route: typeof App403Route
+  AppDashboardRoute: typeof AppDashboardRoute
+  AppHomeRoute: typeof AppHomeRoute
+  AppPoliciesRoute: typeof AppPoliciesRoute
+  AppReviewRoute: typeof AppReviewRoute
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppClaimsNewRoute: typeof AppClaimsNewRoute
+  AppClaimsIndexRoute: typeof AppClaimsIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  App403Route: App403Route,
+  AppDashboardRoute: AppDashboardRoute,
+  AppHomeRoute: AppHomeRoute,
+  AppPoliciesRoute: AppPoliciesRoute,
+  AppReviewRoute: AppReviewRoute,
+  AppSettingsRoute: AppSettingsRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppClaimsNewRoute: AppClaimsNewRoute,
+  AppClaimsIndexRoute: AppClaimsIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  ClaimsRoute: ClaimsRoute,
-  PoliciesRoute: PoliciesRoute,
+  AppRoute: AppRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

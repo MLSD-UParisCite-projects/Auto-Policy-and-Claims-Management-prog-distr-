@@ -6,16 +6,20 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -73,82 +77,52 @@ export const createAssessment = async ( options?: Parameters<typeof apiFetch>[1]
 
 
 
-export const getCreateAssessmentQueryKey = () => {
-    const queryKey = [
-    'POST', `/api/v1/assessments`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof createAssessment>>, ProblemDetail>;
+export const getCreateAssessmentMutationKey = () => ['createAssessment'] as const;
+
+export const getCreateAssessmentMutationOptions = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAssessment>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAssessment>>, TError,void, TContext> => {
+
+const mutationKey = getCreateAssessmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAssessment>>, void> = () => {
+
+
+          return  createAssessment(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAssessmentMutationResult = NonNullable<Awaited<ReturnType<typeof createAssessment>>>
+
+    export type CreateAssessmentMutationError = ProblemDetail
+
+
+    /** @summary Soumettre des photos pour pré-évaluation IA (customer uniquement) */
+export const useCreateAssessment = <TError = ProblemDetail,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAssessment>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAssessment>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCreateAssessmentMutationOptions(options), queryClient);
     }
-
-
-export const getCreateAssessmentQueryOptions = <TData = Awaited<ReturnType<typeof createAssessment>>, TError = ProblemDetail>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createAssessment>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCreateAssessmentQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof createAssessment>>> = ({ signal }) => createAssessment({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof createAssessment>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createAssessment>>, TError> }
-}
-
-export type CreateAssessmentQueryResult = NonNullable<Awaited<ReturnType<typeof createAssessment>>>
-export type CreateAssessmentQueryError = ProblemDetail
-
-
-/** @summary Soumettre des photos pour pré-évaluation IA (customer uniquement) */
-export function useCreateAssessment<TData = Awaited<ReturnType<typeof createAssessment>>, TError = ProblemDetail>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof createAssessment>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createAssessment>>,
-          TError,
-          Awaited<ReturnType<typeof createAssessment>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createAssessment>>, TError> }
-/** @summary Soumettre des photos pour pré-évaluation IA (customer uniquement) */
-export function useCreateAssessment<TData = Awaited<ReturnType<typeof createAssessment>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createAssessment>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createAssessment>>,
-          TError,
-          Awaited<ReturnType<typeof createAssessment>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createAssessment>>, TError> }
-/** @summary Soumettre des photos pour pré-évaluation IA (customer uniquement) */
-export function useCreateAssessment<TData = Awaited<ReturnType<typeof createAssessment>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createAssessment>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createAssessment>>, TError> }
-/** @summary Soumettre des photos pour pré-évaluation IA (customer uniquement) */
-export function useCreateAssessment<TData = Awaited<ReturnType<typeof createAssessment>>, TError = ProblemDetail>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createAssessment>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createAssessment>>, TError> } {
-
-  const queryOptions = getCreateAssessmentQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof createAssessment>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const getGetAssessmentUrl = (assessmentId: string,) => {
+    export const getGetAssessmentUrl = (assessmentId: string,) => {
 
 
 

@@ -23,7 +23,6 @@ export default defineConfig({
         operationName,
         mutator: { path: 'src/api/http.ts', name: 'apiFetch' },
         fetch: { includeHttpResponseReturnType: false },
-        query: { useQuery: true, useSuspenseQuery: false },
         mock: {
           arrayMin: 3,
           arrayMax: 8,

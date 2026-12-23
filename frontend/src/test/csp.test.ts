@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+
+import '@/app'
 
 const root = resolve(import.meta.dirname, '../..')
 
@@ -17,5 +20,11 @@ describe('content security policy', () => {
       expect(csp).toContain(`'sha256-${hash}'`)
     }
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/)
+  })
+})
+
+describe('zod under a strict CSP', () => {
+  it('never probes eval, which the CSP would report as a violation', () => {
+    expect(z.config().jitless).toBe(true)
   })
 })
