@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     )
     redis_url: str = "redis://localhost:6379/0"
     redis_enabled: bool = True
+    events_stream: str = "claims.events"
+    sse_ping_interval_ms: int = 15000
 
     jwt_secret: str = "autoinsure-dev-jwt-secret-change-in-prod-32bytes"
     jwt_ttl_min: int = 60
