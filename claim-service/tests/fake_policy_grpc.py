@@ -62,9 +62,19 @@ class FakePolicyServiceServicer(policy_pb2_grpc.PolicyServiceServicer):
         await context.abort(grpc.StatusCode.NOT_FOUND, f"Policy '{request.policy_id}' not found")
 
 
-async def start_fake_policy_server() -> Tuple[grpc.aio.Server, int]:
+async def start_fake_policy_server(port: int = 0) -> Tuple[grpc.aio.Server, int]:
     server = grpc.aio.server()
     policy_pb2_grpc.add_PolicyServiceServicer_to_server(FakePolicyServiceServicer(), server)
-    port = server.add_insecure_port("127.0.0.1:0")
+    bound_port = server.add_insecure_port(f"127.0.0.1:{port}")
     await server.start()
-    return server, port
+    return server, bound_port
+
+
+async def _serve_forever() -> None:
+    server, bound_port = await start_fake_policy_server(port=50051)
+    print(f"fake_policy_grpc listening on 127.0.0.1:{bound_port}", flush=True)
+    await server.wait_for_termination()
+
+
+if __name__ == "__main__":
+    asyncio.run(_serve_forever())

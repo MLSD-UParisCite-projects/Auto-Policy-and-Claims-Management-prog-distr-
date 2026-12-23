@@ -68,4 +68,5 @@ python -m ruff format --check .
 | **12** | ✅ Fait | Soumission idempotente (`Idempotency-Key`, table `idempotency_keys`, hash SHA-256 canonique, purge 24h en `lifespan`, génération serveur `CLM-YYYY-NNNNNN` via séquence PostgreSQL `claim_id_seq`) |
 | **13** | ✅ Fait | Client gRPC `claim-service → policy-service` (`PolicyGrpcClient` partagé en `lifespan`, `CheckCoverage` + `GetPolicy`, deadline `2s`, `gen_proto.sh`, `Dockerfile` multi-stage, tests d'intégration avec `fake_policy_grpc.py`) |
 | **14** | ✅ Fait | Transactional Outbox → Redis Streams (`events/outbox.py` CloudEvents 1.0, `events/relay.py` avec `FOR UPDATE SKIP LOCKED`, `XADD claims.events MAXLEN ~ 10000`, tests panne/reprise Redis avec `fakeredis`) |
-| **15** | 🔜 Suivant | CI GitHub Actions pour Track M (`.github/workflows/claim-service.yml` et `gateway.yml` : ruff, pytest, Schemathesis, buildx multi-arch, Trivy) |
+| **15** | ✅ Fait | CI GitHub Actions pour Track M (`.github/workflows/claim-service.yml` & `gateway.yml` : ruff, pytest Postgres/Redis, `alembic check`, Schemathesis, buildx multi-arch `amd64/arm64`, scan Trivy `CRITICAL`) |
+| **16** | 🔜 Suivant | Gateway v2 : client `httpx` partagé en `lifespan`, authentification JWT cookie `httpOnly`, rate limit Redis et routes `/api/v1` |

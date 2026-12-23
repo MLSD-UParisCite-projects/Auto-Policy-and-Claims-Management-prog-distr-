@@ -1,7 +1,8 @@
 import os
 from typing import Any, Dict, Optional
+
 import httpx
-from fastapi import FastAPI, Body, HTTPException, Query, Request, Response
+from fastapi import Body, FastAPI, HTTPException, Query, Request, Response
 
 # ==============================================================================
 # API GATEWAY - Point d'entrée unique (Single Entry Point) pour les clients REST
@@ -32,11 +33,7 @@ async def forward_request(
     url = f"{target_base_url}{path}"
     query_params = dict(request.query_params)
     body = await request.body()
-    headers = {
-        k: v
-        for k, v in request.headers.items()
-        if k.lower() not in ("host", "content-length")
-    }
+    headers = {k: v for k, v in request.headers.items() if k.lower() not in ("host", "content-length")}
 
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
@@ -57,7 +54,7 @@ async def forward_request(
         raise HTTPException(
             status_code=503,
             detail=f"API Gateway : Le microservice cible ({target_base_url}) est injoignable ({exc}).",
-        )
+        ) from exc
 
 
 @app.get("/health", tags=["Gateway Health"])
@@ -84,6 +81,7 @@ async def gateway_health():
 # ==============================================================================
 # ROUTES EXPLICITES POUR SWAGGER UI (/docs) -> POLICY-SERVICE
 # ==============================================================================
+
 
 @app.get("/policies", tags=["Policies (via Gateway)"], summary="Lister toutes les polices")
 async def get_policies(
@@ -124,8 +122,9 @@ async def delete_policy(policy_id: str, request: Request):
 
 
 # ==============================================================================
-# PROXY GÉNÉRIQUE POUR /claims (Prêt pour le 2e microservice claim-service)
+# PROXY GÉNÉRIQUE POUR /claims
 # ==============================================================================
+
 
 @app.api_route(
     "/claims",
@@ -151,4 +150,3 @@ if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
-

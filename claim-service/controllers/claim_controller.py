@@ -1,7 +1,7 @@
 from datetime import date
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from fastapi import APIRouter, Depends, Header, Query, Response, status
+from fastapi import APIRouter, Depends, Header, Path, Query, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -14,6 +14,7 @@ from db.session import get_session
 from domain.state_machine import apply, apply_legacy_status, apply_system_transition
 from events.outbox import CLAIM_CREATED, CLAIM_STATUS_CHANGED, build_outbox_row
 from schemas.claim_schema import (
+    NO_NUL,
     ClaimCreate,
     ClaimEventResponse,
     ClaimResponse,
@@ -25,6 +26,8 @@ from schemas.claim_schema import (
 from services.policy_grpc import PolicyGrpcClient, apply_coverage_decision, get_policy_client
 
 router = APIRouter(prefix="/claims", tags=["Claims"])
+
+ClaimId = Annotated[str, Path(min_length=1, max_length=64, pattern=NO_NUL)]
 
 
 def _to_response(row: ClaimRow) -> ClaimResponse:
@@ -66,7 +69,9 @@ def _to_response(row: ClaimRow) -> ClaimResponse:
 )
 async def get_all_claims(
     status_filter: Optional[ClaimStatus] = Query(None, alias="status", description="Filtrer par statut"),
-    policy_id: Optional[str] = Query(None, alias="policyId", description="Filtrer par identifiant de police"),
+    policy_id: Optional[str] = Query(
+        None, alias="policyId", max_length=64, pattern=NO_NUL, description="Filtrer par identifiant de police"
+    ),
     session: AsyncSession = Depends(get_session),
 ) -> List[ClaimResponse]:
     rows = await repository.list_claims(session, status_filter=status_filter, policy_id=policy_id)
@@ -76,11 +81,11 @@ async def get_all_claims(
 @router.get(
     "/{claim_id}",
     response_model=ClaimResponse,
-    responses=problem_responses(404),
+    responses=problem_responses(404, 422),
     summary="Récupérer un sinistre par son ID (avec sa timeline)",
 )
 async def get_claim_by_id(
-    claim_id: str,
+    claim_id: ClaimId,
     session: AsyncSession = Depends(get_session),
 ) -> ClaimResponse:
     claim = await repository.get(session, claim_id)
@@ -92,11 +97,11 @@ async def get_claim_by_id(
 @router.get(
     "/{claim_id}/details",
     response_model=ClaimWithPolicyResponse,
-    responses=problem_responses(404, 503),
+    responses=problem_responses(404, 422, 503),
     summary="Récupérer un sinistre enrichi avec les détails de sa police (via gRPC)",
 )
 async def get_claim_with_policy_details(
-    claim_id: str,
+    claim_id: ClaimId,
     session: AsyncSession = Depends(get_session),
     policy_client: PolicyGrpcClient = Depends(get_policy_client),
 ) -> ClaimWithPolicyResponse:
@@ -120,9 +125,11 @@ async def create_claim(
     idempotency_key: Optional[str] = Header(
         None,
         alias="Idempotency-Key",
+        max_length=128,
+        pattern=NO_NUL,
         description="Clé unique d'idempotence (UUID recommandé) pour éviter les doublons",
     ),
-    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id", max_length=128, pattern=NO_NUL),
     session: AsyncSession = Depends(get_session),
     policy_client: PolicyGrpcClient = Depends(get_policy_client),
 ):
@@ -214,10 +221,14 @@ async def create_claim(
     summary="Faire évoluer le statut d'un sinistre via la machine à états",
 )
 async def transition_claim(
-    claim_id: str,
+    claim_id: ClaimId,
     payload: TransitionRequest,
-    x_user_role: Optional[str] = Header(None, alias="X-User-Role", description="Rôle : customer, adjuster ou admin"),
-    x_user_id: Optional[str] = Header(None, alias="X-User-Id", description="Identifiant de l'utilisateur"),
+    x_user_role: Optional[str] = Header(
+        None, alias="X-User-Role", max_length=32, pattern=NO_NUL, description="Rôle : customer, adjuster ou admin"
+    ),
+    x_user_id: Optional[str] = Header(
+        None, alias="X-User-Id", max_length=128, pattern=NO_NUL, description="Identifiant de l'utilisateur"
+    ),
     session: AsyncSession = Depends(get_session),
 ) -> ClaimResponse:
     claim = await repository.get(session, claim_id)
@@ -243,7 +254,7 @@ async def transition_claim(
     summary="Mettre à jour un sinistre existant",
 )
 async def update_claim(
-    claim_id: str,
+    claim_id: ClaimId,
     payload: ClaimUpdate,
     session: AsyncSession = Depends(get_session),
     policy_client: PolicyGrpcClient = Depends(get_policy_client),
@@ -289,10 +300,12 @@ async def update_claim(
     summary="[Déprécié] Modifier le statut d'un sinistre — utiliser POST /claims/{claim_id}/transitions",
 )
 async def update_claim_status(
-    claim_id: str,
+    claim_id: ClaimId,
     response: Response,
     new_status: ClaimStatus = Query(..., alias="status", description="Nouveau statut du sinistre"),
-    rejection_reason: Optional[str] = Query(None, alias="rejectionReason", description="Motif en cas de rejet"),
+    rejection_reason: Optional[str] = Query(
+        None, alias="rejectionReason", max_length=1000, pattern=NO_NUL, description="Motif en cas de rejet"
+    ),
     session: AsyncSession = Depends(get_session),
 ) -> ClaimResponse:
     claim = await repository.get(session, claim_id)
@@ -316,11 +329,11 @@ async def update_claim_status(
 @router.delete(
     "/{claim_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=problem_responses(404),
+    responses=problem_responses(404, 422),
     summary="Supprimer un sinistre",
 )
 async def delete_claim(
-    claim_id: str,
+    claim_id: ClaimId,
     session: AsyncSession = Depends(get_session),
 ) -> None:
     claim = await repository.get(session, claim_id)

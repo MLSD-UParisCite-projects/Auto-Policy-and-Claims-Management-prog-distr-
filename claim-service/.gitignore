@@ -3,3 +3,4 @@ gen/
 .ruff_cache/
 .coverage
 htmlcov/
+.schemathesis/

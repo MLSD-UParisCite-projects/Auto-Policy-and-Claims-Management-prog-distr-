@@ -1,0 +1,10 @@
+[run]
+concurrency = greenlet, thread
+omit =
+    gen/*
+    tests/*
+    migrations/*
+
+[report]
+show_missing = true
+skip_covered = true
