@@ -58,6 +58,9 @@ jobs:
       - name: Tests
         run: pytest -v
 
+      - name: Validate OpenAPI spec
+        run: python -m scripts.export_openapi --check
+
   image:
     needs: [lint, test]
     runs-on: ubuntu-latest

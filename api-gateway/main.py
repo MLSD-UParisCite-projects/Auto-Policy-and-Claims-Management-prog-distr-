@@ -9,6 +9,7 @@ from core.errors import register_exception_handlers
 from core.logging import add_gateway_middleware, setup_logging
 from core.settings import get_settings
 from routes.auth_routes import router as auth_router
+from routes.dashboard_routes import router as dashboard_router
 from routes.events_routes import router as events_router
 from routes.proxy_routes import router as proxy_router
 
@@ -50,8 +51,14 @@ app = FastAPI(
 register_exception_handlers(app)
 add_gateway_middleware(app, settings.service_name)
 app.include_router(auth_router)
+app.include_router(dashboard_router)
 app.include_router(events_router)
 app.include_router(proxy_router)
+
+
+@app.get("/api/v1/openapi.json", include_in_schema=False)
+async def public_openapi():
+    return app.openapi()
 
 
 @app.get("/health", tags=["Health"])

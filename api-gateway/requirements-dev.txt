@@ -5,3 +5,4 @@ httpx2==2.16.0
 fakeredis==2.41.0
 ruff==0.17.7
 schemathesis==4.36.1
+openapi-spec-validator==0.7.1

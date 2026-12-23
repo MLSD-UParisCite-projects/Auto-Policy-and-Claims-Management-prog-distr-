@@ -1,5 +1,5 @@
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 from fastapi import APIRouter, Depends, Request, Response
@@ -8,6 +8,14 @@ from auth.jwt_auth import require_roles
 from auth.users import UserInfo
 from core.errors import ProblemError, problem_responses
 from core.settings import get_settings
+from schemas.gateway_schemas import (
+    AssessmentSummaryResponse,
+    ClaimResponse,
+    PolicyHistoryEntryResponse,
+    PolicyPageResponse,
+    PolicyResponse,
+    QuoteResponse,
+)
 
 router = APIRouter(prefix="/api/v1")
 
@@ -103,6 +111,7 @@ async def forward_request(
 @router.get(
     "/policies",
     tags=["Policies"],
+    response_model=PolicyPageResponse,
     responses=problem_responses(401, 403, 503),
     summary="Lister les polices (filtré automatiquement sur le clientId pour un customer)",
 )
@@ -117,6 +126,7 @@ async def list_policies(
 @router.get(
     "/policies/{policy_id}",
     tags=["Policies"],
+    response_model=PolicyResponse,
     responses=problem_responses(401, 403, 404, 503),
     summary="Récupérer une police par son ID",
 )
@@ -141,6 +151,7 @@ async def get_policy(
 @router.get(
     "/policies/{policy_id}/history",
     tags=["Policies"],
+    response_model=List[PolicyHistoryEntryResponse],
     responses=problem_responses(401, 403, 404, 503),
     summary="Consulter l'historique bonus-malus d'une police",
 )
@@ -162,6 +173,7 @@ async def get_policy_history(
     "/policies",
     status_code=201,
     tags=["Policies"],
+    response_model=PolicyResponse,
     responses=problem_responses(401, 403, 409, 422, 503),
     summary="Créer une police (admin uniquement)",
 )
@@ -175,6 +187,7 @@ async def create_policy(
 @router.put(
     "/policies/{policy_id}",
     tags=["Policies"],
+    response_model=PolicyResponse,
     responses=problem_responses(401, 403, 404, 412, 422, 428, 503),
     summary="Mettre à jour une police (admin uniquement, If-Match requis)",
 )
@@ -189,6 +202,7 @@ async def update_policy(
 @router.patch(
     "/policies/{policy_id}/status",
     tags=["Policies"],
+    response_model=PolicyResponse,
     responses=problem_responses(401, 403, 404, 412, 422, 428, 503),
     summary="Changer le statut d'une police (admin uniquement, If-Match requis)",
 )
@@ -218,6 +232,7 @@ async def delete_policy(
 @router.post(
     "/quotes",
     tags=["Quotes"],
+    response_model=QuoteResponse,
     responses=problem_responses(401, 422, 503),
     summary="Simuler un devis d'assurance auto",
 )
@@ -237,6 +252,7 @@ async def create_quote(
     "/assessments",
     status_code=201,
     tags=["Assessments"],
+    response_model=AssessmentSummaryResponse,
     responses=problem_responses(401, 403, 422, 503),
     summary="Soumettre des photos pour pré-évaluation IA (customer uniquement)",
 )
@@ -250,6 +266,7 @@ async def create_assessment(
 @router.get(
     "/assessments/{assessment_id}",
     tags=["Assessments"],
+    response_model=AssessmentSummaryResponse,
     responses=problem_responses(401, 403, 404, 503),
     summary="Récupérer une évaluation IA par son ID",
 )
@@ -286,6 +303,7 @@ async def get_assessment_photo(
 @router.get(
     "/claims",
     tags=["Claims"],
+    response_model=List[ClaimResponse],
     responses=problem_responses(401, 403, 503),
     summary="Lister les sinistres (client : les siens ; adjuster/admin : tous)",
 )
@@ -316,6 +334,7 @@ async def list_claims(
     "/claims",
     status_code=201,
     tags=["Claims"],
+    response_model=ClaimResponse,
     responses=problem_responses(400, 401, 403, 404, 422, 503),
     summary="Déclarer un sinistre (customer uniquement, Idempotency-Key requis)",
 )
@@ -329,6 +348,7 @@ async def create_claim(
 @router.get(
     "/claims/{claim_id}",
     tags=["Claims"],
+    response_model=ClaimResponse,
     responses=problem_responses(401, 403, 404, 503),
     summary="Consulter un sinistre par son ID (renvoie 404 si un client demande le dossier d'un autre)",
 )
@@ -353,6 +373,7 @@ async def get_claim(
 @router.post(
     "/claims/{claim_id}/transitions",
     tags=["Claims"],
+    response_model=ClaimResponse,
     responses=problem_responses(401, 403, 404, 409, 422, 503),
     summary="Appliquer une transition de statut sur un sinistre",
 )

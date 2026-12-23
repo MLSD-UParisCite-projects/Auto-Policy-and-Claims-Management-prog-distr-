@@ -3,9 +3,11 @@ from .claim_schema import (
     ClaimCreate,
     ClaimEventResponse,
     ClaimResponse,
+    ClaimStats,
     ClaimStatus,
     ClaimUpdate,
     ClaimWithPolicyResponse,
+    DailyClaimCount,
     TransitionRequest,
 )
 
@@ -14,8 +16,10 @@ __all__ = [
     "ClaimCreate",
     "ClaimEventResponse",
     "ClaimResponse",
+    "ClaimStats",
     "ClaimStatus",
     "ClaimUpdate",
     "ClaimWithPolicyResponse",
+    "DailyClaimCount",
     "TransitionRequest",
 ]

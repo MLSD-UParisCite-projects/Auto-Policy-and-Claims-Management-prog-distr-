@@ -18,6 +18,7 @@ from schemas.claim_schema import (
     ClaimCreate,
     ClaimEventResponse,
     ClaimResponse,
+    ClaimStats,
     ClaimStatus,
     ClaimUpdate,
     ClaimWithPolicyResponse,
@@ -76,6 +77,17 @@ async def get_all_claims(
 ) -> List[ClaimResponse]:
     rows = await repository.list_claims(session, status_filter=status_filter, policy_id=policy_id)
     return [_to_response(r) for r in rows]
+
+
+@router.get(
+    "/stats",
+    response_model=ClaimStats,
+    summary="Statistiques agrégées des sinistres (pour le tableau de bord BFF)",
+)
+async def get_claim_stats(
+    session: AsyncSession = Depends(get_session),
+) -> ClaimStats:
+    return await repository.stats(session)
 
 
 @router.get(

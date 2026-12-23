@@ -1,5 +1,6 @@
-from datetime import date
-from typing import List, Optional, Sequence
+from collections import Counter, defaultdict
+from datetime import date, timedelta
+from typing import Dict, List, Optional, Sequence
 
 from sqlalchemy import text
 from sqlalchemy.orm import selectinload
@@ -8,7 +9,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from db.models import ClaimEventRow, ClaimRow, IdempotencyKeyRow, OutboxRow, utcnow
 from domain.state_machine import ClaimEvent
-from schemas.claim_schema import ClaimStatus
+from schemas.claim_schema import ClaimStats, ClaimStatus, DailyClaimCount
 
 
 def event_to_row(claim_id: str, event: ClaimEvent) -> ClaimEventRow:
@@ -112,3 +113,57 @@ async def next_claim_id(session: AsyncSession) -> str:
         if len(suffix) == 6 and suffix.isdigit():
             max_seq = max(max_seq, int(suffix))
     return f"{prefix}{max_seq + 1:06d}"
+
+
+FINAL_STATUSES = {ClaimStatus.APPROVED.value, ClaimStatus.REJECTED.value, ClaimStatus.PAID.value}
+
+
+async def stats(session: AsyncSession) -> ClaimStats:
+    """Calcule les statistiques agrégées des sinistres pour le tableau de bord BFF."""
+    rows = await list_claims(session)
+    total = len(rows)
+    count_by_status = dict(Counter(r.status for r in rows))
+
+    stp_count = sum(1 for r in rows if any(e.action == "auto_approve" for e in r.events))
+    stp_rate = round(stp_count / total, 4) if total else 0.0
+
+    approved_total = round(
+        sum(r.approved_amount for r in rows if r.status in (ClaimStatus.APPROVED.value, ClaimStatus.PAID.value)),
+        2,
+    )
+
+    cycle_hours: List[float] = []
+    for r in rows:
+        if not r.events:
+            continue
+        submitted_ev = next((e for e in r.events if e.to_status == ClaimStatus.SUBMITTED.value), r.events[0])
+        final_ev = next((e for e in r.events if e.to_status in FINAL_STATUSES), None)
+        if final_ev is not None:
+            delta_h = (final_ev.at - submitted_ev.at).total_seconds() / 3600.0
+            cycle_hours.append(max(0.0, delta_h))
+    avg_cycle_hours = round(sum(cycle_hours) / len(cycle_hours), 2) if cycle_hours else 0.0
+
+    today = date.today()
+    cutoff = today - timedelta(days=29)
+    daily_buckets: Dict[date, Counter] = defaultdict(Counter)
+    for r in rows:
+        if cutoff <= r.declaration_date <= today:
+            daily_buckets[r.declaration_date][r.status] += 1
+
+    last_30_days = [
+        DailyClaimCount(
+            day=day,
+            total=sum(counts.values()),
+            by_status=dict(counts),
+        )
+        for day, counts in sorted(daily_buckets.items())
+    ]
+
+    return ClaimStats(
+        total=total,
+        count_by_status=count_by_status,
+        stp_rate=stp_rate,
+        avg_cycle_hours=avg_cycle_hours,
+        approved_total=approved_total,
+        last_30_days=last_30_days,
+    )

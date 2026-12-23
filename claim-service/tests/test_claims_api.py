@@ -209,6 +209,19 @@ def test_transitions_endpoint_full_flow_and_errors(client):
     ]
 
 
+def test_claim_stats_endpoint(client):
+    resp = client.get("/claims/stats")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] == 2
+    assert body["countByStatus"]["APPROVED"] == 1
+    assert body["countByStatus"]["UNDER_REVIEW"] == 1
+    assert body["approvedTotal"] == 900.0
+    assert body["stpRate"] == 0.0
+    assert body["avgCycleHours"] > 0
+    assert isinstance(body["last30Days"], list)
+
+
 def test_unhandled_exception_returns_500_problem_json_without_stacktrace(client, stub_policy_client):
     stub_policy_client.mode = "boom"
     resp = client.post("/claims", json=_valid_payload(), headers=_idem_headers())

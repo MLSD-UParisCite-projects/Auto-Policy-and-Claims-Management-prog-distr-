@@ -117,3 +117,18 @@ class ClaimWithPolicyResponse(ClaimResponse):
 class TransitionRequest(CamelModel):
     action: Literal["approve", "reject", "request_info", "provide_info", "mark_paid"]
     reason: Optional[str] = Field(None, max_length=1000, pattern=NO_NUL)
+
+
+class DailyClaimCount(CamelModel):
+    day: date
+    total: int
+    by_status: Dict[str, int] = Field(default_factory=dict)
+
+
+class ClaimStats(CamelModel):
+    total: int
+    count_by_status: Dict[str, int]
+    stp_rate: float = Field(description="Part des sinistres approuvés automatiquement (STP)")
+    avg_cycle_hours: float = Field(description="Durée moyenne en heures entre soumission et décision finale")
+    approved_total: float = Field(description="Somme des montants approuvés/payés (EUR)")
+    last_30_days: List[DailyClaimCount] = Field(default_factory=list)
