@@ -6,6 +6,7 @@ on:
       - "frontend/**"
       - "api-gateway/openapi.json"
       - "policy-service/openapi.json"
+      - "assessment-service/openapi.json"
       - ".github/workflows/frontend.yml"
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - "frontend/**"
       - "api-gateway/openapi.json"
       - "policy-service/openapi.json"
+      - "assessment-service/openapi.json"
       - ".github/workflows/frontend.yml"
 
 concurrency:
@@ -64,8 +66,36 @@ jobs:
       - name: Build
         run: npx vite build
 
-  image:
+  e2e:
     needs: [check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Playwright (390 px, mock API)
+        run: npm run e2e
+
+      - name: Keep the trace of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: frontend/test-results
+          retention-days: 7
+
+  image:
+    needs: [check, e2e]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

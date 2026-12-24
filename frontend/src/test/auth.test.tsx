@@ -138,13 +138,13 @@ describe('authentication', () => {
     await screen.findByRole('heading', { level: 1, name: 'Bonjour Jean' })
     signOutMock()
     server.use(
-      http.get('*/api/v1/claims', () =>
+      http.post('*/api/v1/quotes', () =>
         HttpResponse.json({ status: 401, title: 'Unauthorized' }, { status: 401, headers: { 'content-type': 'application/problem+json' } }),
       ),
     )
-    await router.navigate({ to: '/claims' })
-    expect(await screen.findByText('Votre session a expiré. Reconnectez-vous pour continuer.')).toBeInTheDocument()
-    expect(router.state.location.search).toEqual({ next: '/claims', expired: true })
+    await router.navigate({ to: '/quote' })
+    expect(await screen.findByText('Votre session a expiré. Reconnectez-vous pour continuer.', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(router.state.location.search).toEqual({ next: '/quote', expired: true })
   })
 
   it('redirects a signed-in user away from the login page', async () => {

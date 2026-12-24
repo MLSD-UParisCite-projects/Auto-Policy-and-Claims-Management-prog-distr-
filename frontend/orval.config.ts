@@ -27,7 +27,7 @@ const headersWithoutNull = (spec: Spec) => {
 
 const serviceOperationName = (operation: { operationId?: string }, route: string, verb: string) =>
   camel(
-    (operation.operationId ?? `${verb}_${route}`).replace(/_(policies|quotes|health)(_[a-z_]+)?_(get|post|put|patch|delete)$/, ''),
+    (operation.operationId ?? `${verb}_${route}`).replace(/_(policies|quotes|assessments|health)(_[a-z_]+)?_(get|post|put|patch|delete)$/, ''),
   )
 
 export default defineConfig({
@@ -97,6 +97,27 @@ export default defineConfig({
       httpClient: 'fetch',
       baseUrl: '/api/v1',
       headers: true,
+      clean: true,
+      override: {
+        operationName: serviceOperationName,
+        mutator: { path: 'src/api/http.ts', name: 'apiFetch' },
+        fetch: { includeHttpResponseReturnType: false },
+      },
+    },
+  },
+  assessment: {
+    input: {
+      target: '../assessment-service/openapi.json',
+      filters: { tags: ['Assessments'] },
+      override: { transformer: headersWithoutNull },
+    },
+    output: {
+      mode: 'tags-split',
+      target: 'src/api/assessment/endpoints',
+      schemas: 'src/api/assessment/model',
+      client: 'react-query',
+      httpClient: 'fetch',
+      baseUrl: '/api/v1',
       clean: true,
       override: {
         operationName: serviceOperationName,

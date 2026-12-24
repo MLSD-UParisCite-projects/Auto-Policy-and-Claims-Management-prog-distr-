@@ -5,12 +5,16 @@ import { getHealthMock } from '@/api/generated/endpoints/health/health.msw'
 import { getPoliciesMock } from '@/api/generated/endpoints/policies/policies.msw'
 import { getQuotesMock } from '@/api/generated/endpoints/quotes/quotes.msw'
 
+import { assessmentHandlers } from './assessments'
 import { authHandlers } from './auth'
+import { claimHandlers } from './claims'
 import { policyHandlers } from './policies'
 
 export const handlers = [
   ...authHandlers,
   ...policyHandlers,
+  ...claimHandlers,
+  ...assessmentHandlers,
   ...getPoliciesMock(),
   ...getClaimsMock(),
   ...getAssessmentsMock(),
