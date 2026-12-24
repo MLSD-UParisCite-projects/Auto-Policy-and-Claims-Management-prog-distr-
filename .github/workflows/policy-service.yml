@@ -85,6 +85,11 @@ jobs:
       - name: Generate gRPC code
         run: scripts/gen_proto.sh
 
+      - name: OpenAPI file matches the code
+        env:
+          PYTHONPATH: gen
+        run: python -m scripts.export_openapi --check
+
       - name: Migrations match the models
         run: |
           alembic upgrade head

@@ -17,3 +17,4 @@ policy-service/compose.yaml
 policy-service/Dockerfile*
 policy-service/.hypothesis
 policy-service/.coverage
+policy-service/openapi.json
