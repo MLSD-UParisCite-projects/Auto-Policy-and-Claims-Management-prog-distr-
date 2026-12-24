@@ -1,7 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# Infrastructure partagée du cluster (les services applicatifs sont agrégés par le kustomization.yaml racine).
+# Infrastructure, bordure Gateway API et sécurité Kubernetes partagées du cluster.
 resources:
   - infra
   - edge
+  - security

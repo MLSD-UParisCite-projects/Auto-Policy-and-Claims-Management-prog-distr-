@@ -4,6 +4,7 @@ kind: Kustomization
 # Déploiement complet du système distribué en une commande : kubectl apply -k .
 resources:
   - k8s
+  - service-mesh
   - policy-service/k8s
   - assessment-service/k8s
   - claim-service/k8s

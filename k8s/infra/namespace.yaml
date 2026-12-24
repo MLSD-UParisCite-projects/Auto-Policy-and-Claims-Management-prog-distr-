@@ -5,3 +5,6 @@ metadata:
   labels:
     istio-injection: enabled
     app.kubernetes.io/part-of: auto-insurance
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

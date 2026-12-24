@@ -1,0 +1,10 @@
+# Chiffrement mTLS STRICT à l'échelle de tout le namespace auto-insurance :
+# aucun trafic non chiffré n'est accepté entre les Pods.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default-strict-mtls
+  namespace: auto-insurance
+spec:
+  mtls:
+    mode: STRICT

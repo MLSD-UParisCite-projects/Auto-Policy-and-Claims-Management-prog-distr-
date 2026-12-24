@@ -1,0 +1,98 @@
+# ==============================================================================
+# ISTIO DESTINATION RULES — mTLS ISTIO_MUTUAL + Circuit Breaker (Outlier Detection)
+# ==============================================================================
+
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: policy-service-dr
+  namespace: auto-insurance
+spec:
+  host: policy-service.auto-insurance.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    loadBalancer:
+      simple: ROUND_ROBIN
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 50
+        http2MaxRequests: 100
+        maxRequestsPerConnection: 10
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 100
+    portLevelSettings:
+      - port:
+          number: 50051
+        connectionPool:
+          http:
+            http2MaxRequests: 200
+        outlierDetection:
+          consecutive5xxErrors: 3
+          interval: 10s
+          baseEjectionTime: 30s
+  subsets:
+    - name: v1
+      labels:
+        version: v1
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: claim-service-dr
+  namespace: auto-insurance
+spec:
+  host: claim-service.auto-insurance.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    loadBalancer:
+      simple: ROUND_ROBIN
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 50
+        maxRequestsPerConnection: 10
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 100
+  subsets:
+    - name: v1
+      labels:
+        version: v1
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: assessment-service-dr
+  namespace: auto-insurance
+spec:
+  host: assessment-service.auto-insurance.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    loadBalancer:
+      simple: ROUND_ROBIN
+    connectionPool:
+      tcp:
+        maxConnections: 50
+      http:
+        http1MaxPendingRequests: 25
+        maxRequestsPerConnection: 10
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 100
+  subsets:
+    - name: v1
+      labels:
+        version: v1

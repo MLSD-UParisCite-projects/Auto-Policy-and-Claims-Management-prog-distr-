@@ -1,0 +1,58 @@
+# ==============================================================================
+# KUBERNETES RBAC — Moindre privilège
+# - Chaque microservice a déjà son propre ServiceAccount (automountServiceAccountToken: false)
+#   dans <service>/k8s/serviceaccount.yaml et k8s/infra/*.yaml.
+# - Ici, on ajoute un rôle lecture seule "auto-insurance-viewer" pour un compte démo / jury.
+# ==============================================================================
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: viewer
+  namespace: auto-insurance
+  labels:
+    app.kubernetes.io/part-of: auto-insurance
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: auto-insurance-viewer
+  namespace: auto-insurance
+  labels:
+    app.kubernetes.io/part-of: auto-insurance
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "events", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["gateways", "httproutes"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: auto-insurance-viewer-binding
+  namespace: auto-insurance
+  labels:
+    app.kubernetes.io/part-of: auto-insurance
+subjects:
+  - kind: ServiceAccount
+    name: viewer
+    namespace: auto-insurance
+  - kind: User
+    name: viewer
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: auto-insurance-viewer

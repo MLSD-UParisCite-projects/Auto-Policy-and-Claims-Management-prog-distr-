@@ -1,0 +1,75 @@
+# ==============================================================================
+# ISTIO VIRTUAL SERVICES — Timeouts et Retries automatiques inter-services
+# ==============================================================================
+
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: policy-service-vs
+  namespace: auto-insurance
+spec:
+  hosts:
+    - policy-service.auto-insurance.svc.cluster.local
+  http:
+    - match:
+        - port: 50051
+      route:
+        - destination:
+            host: policy-service.auto-insurance.svc.cluster.local
+            port:
+              number: 50051
+            subset: v1
+      timeout: 3s
+      retries:
+        attempts: 2
+        perTryTimeout: 1.5s
+        retryOn: unavailable,deadline-exceeded,reset
+    - route:
+        - destination:
+            host: policy-service.auto-insurance.svc.cluster.local
+            port:
+              number: 8080
+            subset: v1
+      timeout: 5s
+      retries:
+        attempts: 3
+        perTryTimeout: 2s
+        retryOn: 5xx,connect-failure,refused-stream
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: claim-service-vs
+  namespace: auto-insurance
+spec:
+  hosts:
+    - claim-service.auto-insurance.svc.cluster.local
+  http:
+    - route:
+        - destination:
+            host: claim-service.auto-insurance.svc.cluster.local
+            subset: v1
+      timeout: 6s
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+        retryOn: 5xx,connect-failure,refused-stream
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: assessment-service-vs
+  namespace: auto-insurance
+spec:
+  hosts:
+    - assessment-service.auto-insurance.svc.cluster.local
+  http:
+    - route:
+        - destination:
+            host: assessment-service.auto-insurance.svc.cluster.local
+            subset: v1
+      timeout: 15s
+      retries:
+        attempts: 1
+        perTryTimeout: 5s
+        retryOn: connect-failure,refused-stream

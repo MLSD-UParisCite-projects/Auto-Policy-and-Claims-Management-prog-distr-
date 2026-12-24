@@ -1,0 +1,8 @@
+# Zero-Trust : refuse tout trafic par défaut dans le namespace auto-insurance.
+# Seules les règles explicites de authz-allow.yaml sont autorisées.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: deny-all
+  namespace: auto-insurance
+spec: {}

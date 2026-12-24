@@ -1,0 +1,154 @@
+# ==============================================================================
+# ZERO-TRUST AUTHORIZATION MATRIX (ISTIO SPIFFE PRINCIPALS)
+# Chaque service ne peut être appelé que par les ServiceAccounts explicitement autorisés.
+# ==============================================================================
+
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-frontend
+  namespace: auto-insurance
+spec:
+  selector:
+    matchLabels:
+      app: frontend
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/auto-insurance/sa/public-istio"
+              - "cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-api-gateway
+  namespace: auto-insurance
+spec:
+  selector:
+    matchLabels:
+      app: api-gateway
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/auto-insurance/sa/public-istio"
+              - "cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"
+      to:
+        - operation:
+            ports: ["8000"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-policy-service
+  namespace: auto-insurance
+spec:
+  selector:
+    matchLabels:
+      app: policy-service
+  action: ALLOW
+  rules:
+    # REST (:8080) : uniquement depuis api-gateway
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/auto-insurance/sa/api-gateway"
+      to:
+        - operation:
+            ports: ["8080"]
+    # gRPC (:50051) : uniquement depuis claim-service et assessment-service
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/auto-insurance/sa/claim-service"
+              - "cluster.local/ns/auto-insurance/sa/assessment-service"
+      to:
+        - operation:
+            ports: ["50051"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-claim-service
+  namespace: auto-insurance
+spec:
+  selector:
+    matchLabels:
+      app: claim-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/auto-insurance/sa/api-gateway"
+      to:
+        - operation:
+            ports: ["8081"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-assessment-service
+  namespace: auto-insurance
+spec:
+  selector:
+    matchLabels:
+      app: assessment-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/auto-insurance/sa/api-gateway"
+              - "cluster.local/ns/auto-insurance/sa/claim-service"
+      to:
+        - operation:
+            ports: ["8082"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-postgres
+  namespace: auto-insurance
+spec:
+  selector:
+    matchLabels:
+      app: postgres
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/auto-insurance/sa/policy-service"
+              - "cluster.local/ns/auto-insurance/sa/claim-service"
+              - "cluster.local/ns/auto-insurance/sa/assessment-service"
+      to:
+        - operation:
+            ports: ["5432"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-redis
+  namespace: auto-insurance
+spec:
+  selector:
+    matchLabels:
+      app: redis
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/auto-insurance/sa/claim-service"
+              - "cluster.local/ns/auto-insurance/sa/policy-service"
+              - "cluster.local/ns/auto-insurance/sa/api-gateway"
+      to:
+        - operation:
+            ports: ["6379"]
