@@ -1,0 +1,890 @@
+{
+  "components": {
+    "schemas": {
+      "AiAudit": {
+        "properties": {
+          "fallbackReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallbackreason"
+          },
+          "inputTokens": {
+            "title": "Inputtokens",
+            "type": "integer"
+          },
+          "latencyMs": {
+            "title": "Latencyms",
+            "type": "number"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "outputTokens": {
+            "title": "Outputtokens",
+            "type": "integer"
+          },
+          "promptVersion": {
+            "title": "Promptversion",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "promptVersion",
+          "inputTokens",
+          "outputTokens",
+          "latencyMs"
+        ],
+        "title": "AiAudit",
+        "type": "object"
+      },
+      "AssessmentDetails": {
+        "properties": {
+          "ai": {
+            "$ref": "#/components/schemas/AiAudit"
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/DamageAssessment"
+          },
+          "fraud": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FraudAssessment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "assessment",
+          "ai"
+        ],
+        "title": "AssessmentDetails",
+        "type": "object"
+      },
+      "AssessmentResponse": {
+        "properties": {
+          "ai": {
+            "$ref": "#/components/schemas/AiAudit"
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/DamageAssessment"
+          },
+          "assessmentId": {
+            "format": "uuid",
+            "title": "Assessmentid",
+            "type": "string"
+          },
+          "fraud": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FraudAssessment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "const": "COMPLETED",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessmentId",
+          "status",
+          "assessment",
+          "ai"
+        ],
+        "title": "AssessmentResponse",
+        "type": "object"
+      },
+      "AssessmentSummary": {
+        "properties": {
+          "aiConsistent": {
+            "title": "Aiconsistent",
+            "type": "boolean"
+          },
+          "assessmentId": {
+            "format": "uuid",
+            "title": "Assessmentid",
+            "type": "string"
+          },
+          "clientId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clientid"
+          },
+          "costMax": {
+            "title": "Costmax",
+            "type": "number"
+          },
+          "costMin": {
+            "title": "Costmin",
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/AssessmentDetails"
+          },
+          "fraudLevel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FraudLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fraudScore": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fraudscore"
+          },
+          "needsHumanReview": {
+            "title": "Needshumanreview",
+            "type": "boolean"
+          },
+          "photoCount": {
+            "title": "Photocount",
+            "type": "integer"
+          },
+          "policyId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policyid"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessmentId",
+          "createdAt",
+          "severity",
+          "costMin",
+          "costMax",
+          "aiConsistent",
+          "needsHumanReview",
+          "reasons",
+          "summary",
+          "photoCount",
+          "details"
+        ],
+        "title": "AssessmentSummary",
+        "type": "object"
+      },
+      "Body_create_assessment_assessments_post": {
+        "properties": {
+          "claimedAmount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Montant réclamé en euros.",
+            "title": "Claimedamount"
+          },
+          "claimsLast12Months": {
+            "default": 0,
+            "description": "Nombre de sinistres déclarés sur les 12 derniers mois.",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Claimslast12Months",
+            "type": "integer"
+          },
+          "description": {
+            "description": "Description du sinistre par l'assuré.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "Description",
+            "type": "string"
+          },
+          "incidentDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date du sinistre (AAAA-MM-JJ).",
+            "title": "Incidentdate"
+          },
+          "photos": {
+            "description": "1 à 6 photos du véhicule (JPEG, PNG ou WebP, 5 Mo maximum chacune).",
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Photos",
+            "type": "array"
+          },
+          "policyId": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Numéro de police (active le score de fraude).",
+            "title": "Policyid"
+          }
+        },
+        "required": [
+          "photos",
+          "description"
+        ],
+        "title": "Body_create_assessment_assessments_post",
+        "type": "object"
+      },
+      "CarPart": {
+        "enum": [
+          "front_bumper",
+          "rear_bumper",
+          "hood",
+          "left_door",
+          "right_door",
+          "windshield",
+          "headlight",
+          "taillight",
+          "mirror",
+          "fender",
+          "wheel",
+          "roof",
+          "other"
+        ],
+        "title": "CarPart",
+        "type": "string"
+      },
+      "DamageAssessment": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "consistentWithDescription": {
+            "title": "Consistentwithdescription",
+            "type": "boolean"
+          },
+          "damagedParts": {
+            "items": {
+              "$ref": "#/components/schemas/DamagedPart"
+            },
+            "title": "Damagedparts",
+            "type": "array"
+          },
+          "estimatedCostMaxEur": {
+            "title": "Estimatedcostmaxeur",
+            "type": "number"
+          },
+          "estimatedCostMinEur": {
+            "title": "Estimatedcostmineur",
+            "type": "number"
+          },
+          "imageQualityIssues": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Imagequalityissues",
+            "type": "array"
+          },
+          "inconsistencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Inconsistencies",
+            "type": "array"
+          },
+          "isVehiclePhoto": {
+            "title": "Isvehiclephoto",
+            "type": "boolean"
+          },
+          "needsHumanReview": {
+            "title": "Needshumanreview",
+            "type": "boolean"
+          },
+          "overallSeverity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isVehiclePhoto",
+          "damagedParts",
+          "overallSeverity",
+          "estimatedCostMinEur",
+          "estimatedCostMaxEur",
+          "consistentWithDescription",
+          "inconsistencies",
+          "imageQualityIssues",
+          "confidence",
+          "needsHumanReview",
+          "summary"
+        ],
+        "title": "DamageAssessment",
+        "type": "object"
+      },
+      "DamagedPart": {
+        "properties": {
+          "action": {
+            "enum": [
+              "repair",
+              "replace",
+              "paint"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "part": {
+            "$ref": "#/components/schemas/CarPart"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          }
+        },
+        "required": [
+          "part",
+          "severity",
+          "action"
+        ],
+        "title": "DamagedPart",
+        "type": "object"
+      },
+      "FieldError": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "FieldError",
+        "type": "object"
+      },
+      "FraudAssessment": {
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/FraudLevel"
+          },
+          "mlScore": {
+            "title": "Mlscore",
+            "type": "number"
+          },
+          "modelVersion": {
+            "title": "Modelversion",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "topFeatures": {
+            "items": {
+              "$ref": "#/components/schemas/TopFeature"
+            },
+            "title": "Topfeatures",
+            "type": "array"
+          }
+        },
+        "required": [
+          "score",
+          "level",
+          "mlScore",
+          "reasons",
+          "topFeatures",
+          "modelVersion"
+        ],
+        "title": "FraudAssessment",
+        "type": "object"
+      },
+      "FraudLevel": {
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH"
+        ],
+        "title": "FraudLevel",
+        "type": "string"
+      },
+      "ProblemDetail": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
+          },
+          "instance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instance"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "default": "about:blank",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status"
+        ],
+        "title": "ProblemDetail",
+        "type": "object"
+      },
+      "Severity": {
+        "enum": [
+          "minor",
+          "moderate",
+          "severe"
+        ],
+        "title": "Severity",
+        "type": "string"
+      },
+      "TopFeature": {
+        "properties": {
+          "deviation": {
+            "title": "Deviation",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "typical": {
+            "title": "Typical",
+            "type": "number"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "typical",
+          "deviation"
+        ],
+        "title": "TopFeature",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Analyse des photos de dégâts (IA) et score de fraude",
+    "title": "Microservice d'Expertise des Sinistres Auto",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/assessments": {
+      "post": {
+        "operationId": "create_assessment_assessments_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_assessment_assessments_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analyser les photos d'un sinistre",
+        "tags": [
+          "Assessments"
+        ]
+      }
+    },
+    "/assessments/{assessment_id}": {
+      "get": {
+        "operationId": "get_assessment_assessments__assessment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Résumé d'une expertise (utilisé par claim-service pour le tri)",
+        "tags": [
+          "Assessments"
+        ]
+      }
+    },
+    "/assessments/{assessment_id}/photos/{n}": {
+      "get": {
+        "operationId": "get_photo_assessments__assessment_id__photos__n__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "n",
+            "required": true,
+            "schema": {
+              "maximum": 6,
+              "minimum": 1,
+              "title": "N",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {}
+            },
+            "description": "La photo"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Télécharger une photo d'une expertise",
+        "tags": [
+          "Assessments"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "État du service",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Le processus répond (liveness probe)",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Le service peut recevoir du trafic (readiness probe)",
+        "tags": [
+          "Health"
+        ]
+      }
+    }
+  }
+}
