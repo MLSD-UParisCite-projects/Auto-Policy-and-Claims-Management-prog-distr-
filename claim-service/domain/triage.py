@@ -81,7 +81,10 @@ def triage_claim(
             priority="NORMAL",
             approved_amount=amount,
             rule="assessment_unavailable_fallback",
-            reason="[rule:assessment_unavailable_fallback] Service d'évaluation IA indisponible : revue humaine standard.",
+            reason=(
+                "[rule:assessment_unavailable_fallback] Service d'évaluation IA indisponible : "
+                "revue humaine standard."
+            ),
         )
 
     if (

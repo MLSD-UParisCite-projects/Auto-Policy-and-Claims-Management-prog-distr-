@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+  labels:
+    # Les collecteurs reçoivent l'OTLP en interne sans sidecar Istio pour éviter
+    # une boucle de télémétrie sur les traces elles-mêmes.
+    istio-injection: disabled
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted

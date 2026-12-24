@@ -68,7 +68,15 @@ spec:
         - name: claim-service
           image: autoinsure/claim-service
           imagePullPolicy: IfNotPresent
-          command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8081", "--no-access-log"]
+          command:
+            - sh
+            - -c
+            - >-
+              if [ -n "$OTEL_EXPORTER_OTLP_ENDPOINT" ]; then
+                exec opentelemetry-instrument uvicorn main:app --host 0.0.0.0 --port 8081 --no-access-log;
+              else
+                exec uvicorn main:app --host 0.0.0.0 --port 8081 --no-access-log;
+              fi
           env:
             - name: POSTGRES_USER
               valueFrom:
@@ -88,6 +96,12 @@ spec:
               value: policy-service:50051
             - name: ASSESSMENT_URL
               value: http://assessment-service:8082
+            - name: OTEL_SERVICE_NAME
+              value: claim-service
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.observability:4317
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
             - name: LOG_LEVEL
               value: INFO
           ports:

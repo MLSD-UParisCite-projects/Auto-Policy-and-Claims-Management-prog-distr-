@@ -7,6 +7,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
+from opentelemetry import trace
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 
@@ -29,6 +30,11 @@ class JsonFormatter(logging.Formatter):
             "message": record.getMessage(),
             "request_id": request_id_var.get(),
         }
+        span = trace.get_current_span()
+        ctx = span.get_span_context() if span is not None else None
+        if ctx is not None and ctx.is_valid:
+            payload["trace_id"] = format(ctx.trace_id, "032x")
+            payload["span_id"] = format(ctx.span_id, "016x")
         payload.update({k: v for k, v in vars(record).items() if k not in _STANDARD_ATTRS})
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)

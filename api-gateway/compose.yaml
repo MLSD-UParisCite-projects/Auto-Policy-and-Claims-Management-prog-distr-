@@ -15,6 +15,9 @@ services:
       COOKIE_SECURE: "false"
       JWT_SECRET: autoinsure-local-compose-jwt-secret-32bytes
       JWT_TTL_MIN: "60"
+      OTEL_SERVICE_NAME: api-gateway
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
     depends_on:
       claim-service:
         condition: service_healthy

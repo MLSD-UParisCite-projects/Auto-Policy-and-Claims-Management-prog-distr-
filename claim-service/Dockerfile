@@ -17,7 +17,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY claim-service/requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install -r requirements.txt && opentelemetry-bootstrap -a install
 
 COPY claim-service/ .
 COPY --from=protos /gen/ gen/

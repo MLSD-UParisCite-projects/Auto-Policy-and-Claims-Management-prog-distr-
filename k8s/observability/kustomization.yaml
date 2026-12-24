@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Stack d'observabilité distribuée (traces OpenTelemetry + Jaeger + dashboard Grafana).
+resources:
+  - namespace.yaml
+  - jaeger.yaml
+  - otel-collector.yaml
+
+configMapGenerator:
+  - name: grafana-dashboard-auto-insurance
+    namespace: observability
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+    files:
+      - dashboards/auto-insurance-dashboard.json

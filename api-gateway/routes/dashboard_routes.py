@@ -77,7 +77,8 @@ async def get_dashboard_kpis(
 
     if redis is not None:
         try:
-            await redis.set(KPI_CACHE_KEY, json.dumps(result.model_dump(mode="json", by_alias=True)), ex=KPI_CACHE_TTL_SEC)
+            payload = json.dumps(result.model_dump(mode="json", by_alias=True))
+            await redis.set(KPI_CACHE_KEY, payload, ex=KPI_CACHE_TTL_SEC)
         except RedisError as exc:
             logger.warning("kpi_cache_write_failed", extra={"error": str(exc)})
 

@@ -1,5 +1,7 @@
 import uuid
-from typing import Optional
+from typing import Dict, Optional
+
+from opentelemetry.propagate import inject
 
 from db.models import ClaimRow, OutboxRow, utcnow
 
@@ -7,13 +9,21 @@ CLAIM_CREATED = "com.autoinsure.claim.created"
 CLAIM_STATUS_CHANGED = "com.autoinsure.claim.status_changed"
 
 
+def current_traceparent() -> Optional[str]:
+    """Extrait le header W3C traceparent du span OpenTelemetry actif, s'il existe."""
+    carrier: Dict[str, str] = {}
+    inject(carrier)
+    return carrier.get("traceparent")
+
+
 def build_outbox_row(
     event_type: str,
     claim: ClaimRow,
     from_status: Optional[str],
     to_status: str,
+    traceparent: Optional[str] = None,
 ) -> OutboxRow:
-    """Construit une ligne OutboxRow contenant un événement CloudEvents 1.0."""
+    """Construit une ligne OutboxRow contenant un événement CloudEvents 1.0 (+ extension W3C traceparent)."""
     event_id = str(uuid.uuid4())
     now = utcnow()
     envelope = {
@@ -34,6 +44,10 @@ def build_outbox_row(
             "approvedAmount": claim.approved_amount,
         },
     }
+    resolved_traceparent = traceparent or current_traceparent()
+    if resolved_traceparent:
+        envelope["traceparent"] = resolved_traceparent
+
     return OutboxRow(
         id=event_id,
         type=event_type,

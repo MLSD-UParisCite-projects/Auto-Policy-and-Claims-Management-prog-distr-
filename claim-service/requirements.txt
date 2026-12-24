@@ -10,3 +10,5 @@ alembic==1.20.1
 grpcio==1.86.0
 protobuf==7.37.0
 redis==8.2.0
+opentelemetry-distro>=0.50b0
+opentelemetry-exporter-otlp>=1.30.0

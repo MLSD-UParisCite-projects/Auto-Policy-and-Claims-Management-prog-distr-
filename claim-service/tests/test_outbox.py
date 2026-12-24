@@ -121,3 +121,32 @@ def test_outbox_survives_redis_outage_and_publishes_after_recovery(client, engin
         await recovered_redis.aclose()
 
     asyncio.run(run())
+
+
+def test_outbox_propagates_w3c_traceparent_extension():
+    from datetime import date as _date
+
+    from db.models import ClaimRow
+    from events.outbox import build_outbox_row
+
+    claim = ClaimRow(
+        claim_id="CLM-2026-000099",
+        policy_id="POL-2026-001",
+        client_id="CLI-001",
+        description="Test propagation traceparent CloudEvents.",
+        claimed_amount=500.0,
+        approved_amount=200.0,
+        at_fault=False,
+        status="APPROVED",
+        incident_date=_date.today(),
+        declaration_date=_date.today(),
+    )
+    tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+    row = build_outbox_row(
+        CLAIM_STATUS_CHANGED,
+        claim,
+        from_status="UNDER_REVIEW",
+        to_status="APPROVED",
+        traceparent=tp,
+    )
+    assert row.payload["traceparent"] == tp
