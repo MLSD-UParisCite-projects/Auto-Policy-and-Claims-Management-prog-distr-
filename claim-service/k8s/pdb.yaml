@@ -1,0 +1,11 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: claim-service
+  labels:
+    app: claim-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: claim-service

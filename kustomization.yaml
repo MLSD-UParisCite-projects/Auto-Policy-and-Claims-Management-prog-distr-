@@ -6,8 +6,7 @@ resources:
   - k8s
   - policy-service/k8s
   - assessment-service/k8s
-  # Ajoutés à l'étape 21 :
-  # - claim-service/k8s
-  # - api-gateway/k8s
+  - claim-service/k8s
+  - api-gateway/k8s
   # Ajouté à l'étape 47 (Oussama) :
   # - frontend/k8s

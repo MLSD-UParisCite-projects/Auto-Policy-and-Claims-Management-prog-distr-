@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: auto-insurance
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: auto-insurance
+    includeSelectors: false
+    includeTemplates: true
+
+resources:
+  - serviceaccount.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml
+  - pdb.yaml
+
+images:
+  - name: autoinsure/claim-service
+    newTag: 1.0.0

@@ -44,6 +44,10 @@ jobs:
           ruff check --output-format=github .
           ruff format --check .
 
+      - name: Manifests pin the current version
+        run: |
+          grep -qx "    newTag: $(cat VERSION)" k8s/kustomization.yaml
+
   test:
     runs-on: ubuntu-latest
     services:
