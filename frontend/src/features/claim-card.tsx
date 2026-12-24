@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import type { ClaimResponse } from '@/api/generated/model'
@@ -7,10 +8,14 @@ import { formatDate, formatMoney } from '@/lib/format'
 export function ClaimCard({ claim }: { claim: ClaimResponse }) {
   const { t, i18n } = useTranslation()
   return (
-    <article className="grid gap-3 rounded-xl border bg-card p-5 shadow-sm sm:grid-cols-[1fr_auto] sm:items-start">
+    <article className="relative grid gap-3 rounded-xl border bg-card p-5 shadow-sm hover:border-brand sm:grid-cols-[1fr_auto] sm:items-start">
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className="font-semibold">{claim.claimId}</h3>
+          <h3 className="font-semibold">
+            <Link to="/claims/$claimId" params={{ claimId: claim.claimId }} className="after:absolute after:inset-0 after:rounded-xl">
+              {claim.claimId}
+            </Link>
+          </h3>
           <span className="text-sm text-muted-foreground">{claim.policyId}</span>
         </div>
         <p className="line-clamp-2 text-pretty">{claim.description}</p>

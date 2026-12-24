@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react'
+import { Menu, PanelLeftClose, PanelLeftOpen, RefreshCw, ShieldCheck } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,6 +7,7 @@ import type { UserInfo } from '@/api/generated/model'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { UserMenu } from '@/components/user-menu'
+import { useClaimEvents } from '@/features/claims/use-claim-events'
 import { cn } from '@/lib/utils'
 import { NAV, type NavItem, type Role } from '@/lib/session'
 
@@ -87,6 +88,7 @@ export function AppShell({ user, children }: { user: UserInfo; children: ReactNo
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_KEY) === 'collapsed')
   const [sheetOpen, setSheetOpen] = useState(false)
   const isCustomer = user.role === 'customer'
+  const stream = useClaimEvents(user)
 
   const toggle = () => {
     const next = !collapsed
@@ -150,7 +152,15 @@ export function AppShell({ user, children }: { user: UserInfo; children: ReactNo
           <div className="md:hidden">
             <Brand />
           </div>
-          <div className="ml-auto flex items-center gap-1">
+          <p role="status" className="ml-auto text-sm text-muted-foreground">
+            {stream === 'reconnecting' && (
+              <span className="inline-flex items-center gap-1.5">
+                <RefreshCw aria-hidden="true" className="size-4 animate-spin" />
+                <span className="hidden sm:inline">{t('live.reconnecting')}</span>
+              </span>
+            )}
+          </p>
+          <div className="flex items-center gap-1">
             <Suspense fallback={<div aria-hidden="true" className="h-9 w-[6.5rem]" />}>
               <Preferences />
             </Suspense>

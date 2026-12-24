@@ -5,6 +5,7 @@ import type { ClaimResponse } from '@/api/generated/model'
 
 import { mockAssessmentById } from './assessments'
 import { currentMockUser } from './auth'
+import { publishClaimEvent } from './events'
 import { consumeScenario } from './scenarios'
 import { SEED_POLICIES } from './policies'
 
@@ -28,7 +29,14 @@ const claim = (values: Partial<ClaimResponse> & Pick<ClaimResponse, 'claimId' | 
 })
 
 const SEED_CLAIMS: ClaimResponse[] = [
-  claim({ claimId: 'CLM-2026-000101', status: 'UNDER_REVIEW' }),
+  claim({
+    claimId: 'CLM-2026-000101',
+    status: 'UNDER_REVIEW',
+    timeline: [
+      { action: 'submit', actor: 'jean', at: '2026-11-19T08:12:00Z', from: null, to: 'SUBMITTED' },
+      { action: 'auto_review', actor: 'system', at: '2026-11-19T08:12:01Z', from: 'SUBMITTED', to: 'UNDER_REVIEW', reason: '[rule:manual_review] Montant au-dessus du seuil.' },
+    ],
+  }),
   claim({
     claimId: 'CLM-2026-000087',
     status: 'PAID',
@@ -41,6 +49,11 @@ const SEED_CLAIMS: ClaimResponse[] = [
   claim({
     claimId: 'CLM-2026-000112',
     status: 'INFO_REQUESTED',
+    timeline: [
+      { action: 'submit', actor: 'jean', at: '2026-12-09T07:40:00Z', from: null, to: 'SUBMITTED' },
+      { action: 'auto_review', actor: 'system', at: '2026-12-09T07:40:01Z', from: 'SUBMITTED', to: 'UNDER_REVIEW', reason: '[rule:manual_review] Montant au-dessus du seuil.' },
+      { action: 'request_info', actor: 'claire', at: '2026-12-10T09:05:00Z', from: 'UNDER_REVIEW', to: 'INFO_REQUESTED', reason: 'Pouvez-vous ajouter une photo du pare-chocs arrière ?' },
+    ],
     description: "Choc à l'arrière sur un parking, pare-chocs enfoncé.",
     claimedAmount: 1250,
     incidentDate: '2026-12-08',
@@ -83,7 +96,47 @@ function triage(body: ClaimCreateBody, deductible: number) {
   return { status: autoApprove ? ('APPROVED' as const) : ('UNDER_REVIEW' as const), payable }
 }
 
+const TRANSITIONS: Record<string, { from: ClaimResponse['status']; to: ClaimResponse['status']; role: string }> = {
+  approve: { from: 'UNDER_REVIEW', to: 'APPROVED', role: 'adjuster' },
+  reject: { from: 'UNDER_REVIEW', to: 'REJECTED', role: 'adjuster' },
+  request_info: { from: 'UNDER_REVIEW', to: 'INFO_REQUESTED', role: 'adjuster' },
+  provide_info: { from: 'INFO_REQUESTED', to: 'UNDER_REVIEW', role: 'customer' },
+  mark_paid: { from: 'APPROVED', to: 'PAID', role: 'admin' },
+}
+
+const visibleClaim = (claimId: string) => {
+  const user = currentMockUser()
+  const found = claims.find((item) => item.claimId === claimId)
+  return found && (user?.role !== 'customer' || found.clientId === user.clientId) ? found : undefined
+}
+
 export const claimHandlers = [
+  http.get('*/api/v1/claims/:claimId', ({ params }) => {
+    const found = visibleClaim(String(params.claimId))
+    return found ? HttpResponse.json(found) : problem(404, 'claim-not-found', `Sinistre '${params.claimId}' introuvable.`)
+  }),
+  http.post('*/api/v1/claims/:claimId/transitions', async ({ params, request }) => {
+    const found = visibleClaim(String(params.claimId))
+    if (!found) return problem(404, 'claim-not-found', `Sinistre '${params.claimId}' introuvable.`)
+    const { action, reason } = (await request.json()) as { action: string; reason?: string | null }
+    const rule = TRANSITIONS[action]
+    const user = currentMockUser()
+    if (!rule || rule.role !== user?.role) return problem(403, 'forbidden-transition', "Ce rôle ne peut pas effectuer cette action.")
+    if (found.status !== rule.from) return problem(409, 'invalid-transition', `Transition '${action}' impossible depuis ${found.status}.`)
+    const now = new Date().toISOString()
+    const payable = Math.max(0, found.claimedAmount - (SEED_POLICIES.find((policy) => policy.policyId === found.policyId)?.deductible ?? 0))
+    const updated: ClaimResponse = {
+      ...found,
+      status: rule.to,
+      approvedAmount: rule.to === 'APPROVED' ? payable : rule.to === 'REJECTED' ? 0 : found.approvedAmount,
+      version: (found.version ?? 1) + 1,
+      updatedAt: now,
+      timeline: [...(found.timeline ?? []), { action, actor: user.sub, at: now, from: found.status, to: rule.to, reason: reason ?? null }],
+    }
+    claims = claims.map((item) => (item.claimId === updated.claimId ? updated : item))
+    publishClaimEvent(updated, found.status, 'status_changed')
+    return HttpResponse.json(updated)
+  }),
   http.get('*/api/v1/claims', () => {
     const user = currentMockUser()
     return HttpResponse.json(user?.role === 'customer' ? claims.filter((item) => item.clientId === user.clientId) : claims)
@@ -140,6 +193,7 @@ export const claimHandlers = [
     })
     claims = [created, ...claims]
     keys.set(key, { hash: raw, response: created })
+    publishClaimEvent(created, null, 'created')
     return HttpResponse.json(created, { status: 201 })
   }),
 ]
