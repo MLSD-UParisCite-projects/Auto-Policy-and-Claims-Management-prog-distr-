@@ -1,0 +1,7 @@
+# Enforce Unix LF line endings on shell scripts and Dockerfiles across Windows/Linux/macOS
+*.sh text eol=lf
+Dockerfile text eol=lf
+Dockerfile.* text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.proto text eol=lf

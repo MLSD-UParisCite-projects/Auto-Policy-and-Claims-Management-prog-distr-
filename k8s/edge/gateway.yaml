@@ -1,0 +1,55 @@
+# ==============================================================================
+# KUBERNETES GATEWAY API (ISTIO) — Point d'entrée unique Nord-Sud
+# Remplace ingress-nginx (retiré en mars 2026) et l'ancien Service NodePort 30000.
+#
+# Prérequis (une seule fois par cluster) :
+#   kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.2.1/standard-install.yaml
+#
+# Routage même origine (zéro CORS, cookies httpOnly partagés) :
+#   - /api/*  ---> api-gateway:8000
+#   - /*      ---> frontend:8080
+# ==============================================================================
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: auto-insurance
+  labels:
+    app.kubernetes.io/part-of: auto-insurance
+spec:
+  gatewayClassName: istio
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web
+  namespace: auto-insurance
+  labels:
+    app.kubernetes.io/part-of: auto-insurance
+spec:
+  parentRefs:
+    - name: public
+      namespace: auto-insurance
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: api-gateway
+          port: 8000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: frontend
+          port: 8080
