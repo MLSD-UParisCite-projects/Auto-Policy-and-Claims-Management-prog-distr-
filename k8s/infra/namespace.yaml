@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: auto-insurance
+  labels:
+    istio-injection: enabled
+    app.kubernetes.io/part-of: auto-insurance

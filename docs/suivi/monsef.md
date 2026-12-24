@@ -73,4 +73,5 @@ python -m ruff format --check .
 | **17** | ✅ Fait | Mises à jour temps réel SSE (`GET /api/v1/events/stream`, `XREAD BLOCK 15000` sur `claims.events`, filtrage par rôle/client, `Last-Event-ID`, heartbeat `ping` toutes les 15s) |
 | **18** | ✅ Fait | BFF agrégation KPIs (`GET /claims/stats`, `GET /api/v1/dashboard/kpis` en parallèle + cache Redis 30s + `lossRatio`), schémas typés OpenAPI et `scripts/export_openapi.py` (validé par `openapi-spec-validator` en CI) |
 | **19** | ✅ Fait | Triage IA / STP dans `claim-service` (`domain/triage.py`, `services/assessment_client.py` timeout 2s + 1 retry + dégradation gracieuse, snapshot JSONB `claims.assessment` + `priority`, migration `0003`, tests table-driven) |
-| **20** | 🔜 Suivant | Infrastructure Kubernetes (`k8s/infra/` : namespace `auto-insurance`, StatefulSet PostgreSQL + PVC, Redis + PVC, Secrets template, `k8s/kustomization.yaml`) |
+| **20** | ✅ Fait | Infrastructure Kubernetes (`k8s/infra/` : namespace `auto-insurance`, StatefulSet `postgres:17` + PVC 1Gi + ConfigMap `init-dbs.sql`, Deployment `redis:7-alpine` AOF + PVC 256Mi, template `secrets.example.yaml`, `kustomization.yaml`) |
+| **21** | 🔜 Suivant | Manifests K8s de `claim-service/k8s/` et `api-gateway/k8s/` (probes `/live` & `/ready`, `initContainer` Alembic, `securityContext`, resources, HPA, PDB) |

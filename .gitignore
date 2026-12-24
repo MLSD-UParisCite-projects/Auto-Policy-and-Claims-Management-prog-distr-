@@ -18,6 +18,10 @@ Thumbs.db
 istio-bin/
 istioctl.zip
 
+# Secrets locaux (ne jamais committer)
+.env
+.env.k8s
+
 # Fichier de notes personnel
 SUIVI_PROJET.md
-
+ROADMAP_STEPS_8_47.md
