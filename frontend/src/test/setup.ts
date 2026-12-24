@@ -8,6 +8,11 @@ import i18n from '@/i18n'
 
 beforeAll(async () => {
   window.scrollTo = () => {}
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: (query: string) => ({

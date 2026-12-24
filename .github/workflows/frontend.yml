@@ -5,12 +5,14 @@ on:
     paths:
       - "frontend/**"
       - "api-gateway/openapi.json"
+      - "policy-service/openapi.json"
       - ".github/workflows/frontend.yml"
   push:
     branches: [main]
     paths:
       - "frontend/**"
       - "api-gateway/openapi.json"
+      - "policy-service/openapi.json"
       - ".github/workflows/frontend.yml"
 
 concurrency:

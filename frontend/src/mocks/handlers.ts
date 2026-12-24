@@ -6,9 +6,11 @@ import { getPoliciesMock } from '@/api/generated/endpoints/policies/policies.msw
 import { getQuotesMock } from '@/api/generated/endpoints/quotes/quotes.msw'
 
 import { authHandlers } from './auth'
+import { policyHandlers } from './policies'
 
 export const handlers = [
   ...authHandlers,
+  ...policyHandlers,
   ...getPoliciesMock(),
   ...getClaimsMock(),
   ...getAssessmentsMock(),

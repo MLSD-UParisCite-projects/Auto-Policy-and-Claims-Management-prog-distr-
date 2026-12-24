@@ -8,6 +8,28 @@ const camel = (value: string) => value.replace(/_([a-z0-9])/g, (_, c: string) =>
 const operationName = (operation: { operationId?: string }, route: string, verb: string) =>
   camel((operation.operationId ?? `${verb}_${route}`).split('_api_v1')[0])
 
+type Spec = { paths?: Record<string, Record<string, { parameters?: { in?: string; schema?: { anyOf?: { type?: string }[] } }[] }>> }
+
+const headersWithoutNull = (spec: Spec) => {
+  for (const operations of Object.values(spec.paths ?? {})) {
+    for (const operation of Object.values(operations)) {
+      for (const parameter of operation.parameters ?? []) {
+        const variants = parameter.schema?.anyOf
+        if (parameter.in === 'header' && variants) {
+          const [kept] = variants.filter((variant) => variant.type !== 'null')
+          parameter.schema = { ...parameter.schema, ...kept, anyOf: undefined }
+        }
+      }
+    }
+  }
+  return spec
+}
+
+const serviceOperationName = (operation: { operationId?: string }, route: string, verb: string) =>
+  camel(
+    (operation.operationId ?? `${verb}_${route}`).replace(/_(policies|quotes|health)(_[a-z_]+)?_(get|post|put|patch|delete)$/, ''),
+  )
+
 export default defineConfig({
   api: {
     input,
@@ -58,6 +80,28 @@ export default defineConfig({
             version: () => faker.number.int({ min: 1, max: 5 }),
           },
         },
+      },
+    },
+  },
+  policy: {
+    input: {
+      target: '../policy-service/openapi.json',
+      filters: { tags: ['Policies', 'Quotes'] },
+      override: { transformer: headersWithoutNull },
+    },
+    output: {
+      mode: 'tags-split',
+      target: 'src/api/policy/endpoints',
+      schemas: 'src/api/policy/model',
+      client: 'react-query',
+      httpClient: 'fetch',
+      baseUrl: '/api/v1',
+      headers: true,
+      clean: true,
+      override: {
+        operationName: serviceOperationName,
+        mutator: { path: 'src/api/http.ts', name: 'apiFetch' },
+        fetch: { includeHttpResponseReturnType: false },
       },
     },
   },

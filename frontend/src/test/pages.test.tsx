@@ -23,10 +23,9 @@ describe('pages with generated mocks', () => {
     expect(within(cards[0]).getByText(/€/)).toBeInTheDocument()
   })
 
-  it('lists policies in a table', async () => {
+  it('lists policies as cards for a customer', async () => {
     renderApp('/policies')
-    expect(await screen.findAllByText(/^POL-2026-\d{3}$/, {}, { timeout: 3000 })).not.toHaveLength(0)
-    expect(screen.getByRole('columnheader', { name: 'Prime annuelle' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Voir le contrat POL-2026-001' }, { timeout: 3000 })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Mes contrats' })).toBeInTheDocument()
   })
 
