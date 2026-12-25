@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# ==============================================================================
+# OVERLAY MINIKUBE (Local)
+# - 1 réplica par microservice (adapté aux ressources d'un PC portable)
+# - HPA minReplicas=1, maxReplicas=2
+# - Stockage local (StorageClass `standard` de Minikube)
+# - COOKIE_SECURE=false pour fonctionner en HTTP derrière `minikube tunnel`
+#
+# Déploiement : kubectl apply -k k8s/overlays/minikube
+# ==============================================================================
+
+resources:
+  - ../../..
+
+replicas:
+  - name: api-gateway
+    count: 1
+  - name: claim-service
+    count: 1
+  - name: policy-service
+    count: 1
+  - name: assessment-service
+    count: 1
+
+patches:
+  - path: patch-minikube.yaml
+  - target:
+      kind: HorizontalPodAutoscaler
+      namespace: auto-insurance
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2

@@ -1,0 +1,50 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# ==============================================================================
+# OVERLAY CLOUD (GKE Autopilot / AKS / EKS)
+# - 2 réplicas minimum par microservice (haute disponibilité + PDB + HPA 2->5)
+# - StorageClass Cloud (`standard-rwo` sur GKE ; adapter en `managed-csi` AKS ou `gp3` EKS)
+# - Volumes dimensionnés pour la démo Cloud (5Gi Postgres, 1Gi Redis, 5Gi Photos)
+# - Exposition publique via Gateway API Istio -> Cloud LoadBalancer externe
+#
+# Déploiement : kubectl apply -k k8s/overlays/cloud
+# ==============================================================================
+
+resources:
+  - ../../..
+
+replicas:
+  - name: api-gateway
+    count: 2
+  - name: claim-service
+    count: 2
+  - name: policy-service
+    count: 2
+  - name: assessment-service
+    count: 2
+
+# Remplacer par votre registre public (GHCR ou Docker Hub) avant déploiement cloud :
+# images:
+#   - name: autoinsure/api-gateway
+#     newName: ghcr.io/mlsd-upariscite-projects/api-gateway
+#     newTag: 2.0.0
+#   - name: autoinsure/claim-service
+#     newName: ghcr.io/mlsd-upariscite-projects/claim-service
+#     newTag: 2.0.0
+#   - name: autoinsure/policy-service
+#     newName: ghcr.io/mlsd-upariscite-projects/policy-service
+#     newTag: 2.0.0
+#   - name: autoinsure/assessment-service
+#     newName: ghcr.io/mlsd-upariscite-projects/assessment-service
+#     newTag: 2.0.0
+
+patches:
+  - path: patch-cloud.yaml
+  - target:
+      kind: Deployment
+      namespace: auto-insurance
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
