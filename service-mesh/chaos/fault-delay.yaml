@@ -1,0 +1,60 @@
+# ==============================================================================
+# CHAOS EXPERIMENT 1 — Injection de latence (3s sur 50 % des appels policy-service)
+# ==============================================================================
+# Appliqué temporairement par scripts/chaos-demo.sh (NE PAS inclure dans kustomization.yaml).
+# Remplace temporairement policy-service-vs, puis restauré via :
+#   kubectl apply -f service-mesh/virtual-services.yaml
+#
+# Objectif métier & technique :
+# - Côté gRPC (:50051) : claim-service impose une deadline stricte de 2s.
+#   Quand la latence injectée (3s) frappe, le deadline + retries se déclenchent
+#   et claim-service renvoie une erreur propre RFC 9457 (503 application/problem+json)
+#   au lieu de bloquer les threads ou de crasher en 500.
+# - Côté REST (:8080) : perTryTimeout (2s) < délai injecté (3s) déclenche jusqu'à
+#   3 retries automatiques Envoy, réduisant le taux d'échec observé de 50 % à ~6 %.
+
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: policy-service-vs
+  namespace: auto-insurance
+  labels:
+    chaos-experiment: fault-delay
+spec:
+  hosts:
+    - policy-service.auto-insurance.svc.cluster.local
+  http:
+    - match:
+        - port: 50051
+      fault:
+        delay:
+          percentage:
+            value: 50
+          fixedDelay: 3s
+      route:
+        - destination:
+            host: policy-service.auto-insurance.svc.cluster.local
+            port:
+              number: 50051
+            subset: v1
+      timeout: 3s
+      retries:
+        attempts: 2
+        perTryTimeout: 1.5s
+        retryOn: unavailable,deadline-exceeded,reset
+    - fault:
+        delay:
+          percentage:
+            value: 50
+          fixedDelay: 3s
+      route:
+        - destination:
+            host: policy-service.auto-insurance.svc.cluster.local
+            port:
+              number: 8080
+            subset: v1
+      timeout: 5s
+      retries:
+        attempts: 3
+        perTryTimeout: 2s
+        retryOn: 5xx,connect-failure,refused-stream,gateway-error

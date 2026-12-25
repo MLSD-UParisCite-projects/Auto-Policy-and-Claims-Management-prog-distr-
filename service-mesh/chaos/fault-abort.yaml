@@ -1,0 +1,60 @@
+# ==============================================================================
+# CHAOS EXPERIMENT 2 — Injection d'erreurs HTTP 503 (30 % sur policy-service)
+# ==============================================================================
+# Appliqué temporairement par scripts/chaos-demo.sh (NE PAS inclure dans kustomization.yaml).
+# Restaurer la configuration normale via :
+#   kubectl apply -f service-mesh/virtual-services.yaml
+#
+# Objectif métier & technique :
+# - Injecte 30 % d'erreurs 503 sur policy-service afin de déclencher :
+#   1) Les retries transparents du proxy Envoy ;
+#   2) Le Circuit Breaker (outlierDetection dans policy-service-dr :
+#      consecutive5xxErrors=3, interval=10s, baseEjectionTime=30s) qui éjecte
+#      temporairement les endpoints en erreur (visible dans Kiali en arêtes rouges
+#      et via `istioctl proxy-config endpoints`).
+
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: policy-service-vs
+  namespace: auto-insurance
+  labels:
+    chaos-experiment: fault-abort
+spec:
+  hosts:
+    - policy-service.auto-insurance.svc.cluster.local
+  http:
+    - match:
+        - port: 50051
+      fault:
+        abort:
+          percentage:
+            value: 30
+          httpStatus: 503
+      route:
+        - destination:
+            host: policy-service.auto-insurance.svc.cluster.local
+            port:
+              number: 50051
+            subset: v1
+      timeout: 3s
+      retries:
+        attempts: 2
+        perTryTimeout: 1.5s
+        retryOn: unavailable,deadline-exceeded,reset
+    - fault:
+        abort:
+          percentage:
+            value: 30
+          httpStatus: 503
+      route:
+        - destination:
+            host: policy-service.auto-insurance.svc.cluster.local
+            port:
+              number: 8080
+            subset: v1
+      timeout: 5s
+      retries:
+        attempts: 3
+        perTryTimeout: 2s
+        retryOn: 5xx,connect-failure,refused-stream
