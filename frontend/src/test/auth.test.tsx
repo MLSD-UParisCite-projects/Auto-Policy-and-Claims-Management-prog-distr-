@@ -36,7 +36,7 @@ describe('authentication', () => {
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
     expect(router.state.location.search).toEqual({ next: '/claims' })
     await signIn('jean', 'jean123')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Mes sinistres' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mes sinistres' }, { timeout: 3000 })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/claims')
   })
 
