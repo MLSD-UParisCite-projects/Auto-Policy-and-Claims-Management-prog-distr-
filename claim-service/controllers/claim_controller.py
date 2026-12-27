@@ -255,7 +255,7 @@ async def create_claim(
 @router.post(
     "/{claim_id}/transitions",
     response_model=ClaimResponse,
-    responses=problem_responses(403, 404, 409, 422),
+    responses=problem_responses(400, 403, 404, 409, 422),
     summary="Faire évoluer le statut d'un sinistre via la machine à états",
 )
 async def transition_claim(
@@ -288,7 +288,7 @@ async def transition_claim(
 @router.put(
     "/{claim_id}",
     response_model=ClaimResponse,
-    responses=problem_responses(404, 422, 503),
+    responses=problem_responses(400, 404, 422, 503),
     summary="Mettre à jour un sinistre existant",
 )
 async def update_claim(
