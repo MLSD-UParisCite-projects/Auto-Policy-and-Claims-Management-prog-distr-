@@ -23,3 +23,4 @@ assessment-service/requirements-dev.txt
 assessment-service/k8s
 assessment-service/compose.yaml
 assessment-service/Dockerfile*
+assessment-service/openapi.json

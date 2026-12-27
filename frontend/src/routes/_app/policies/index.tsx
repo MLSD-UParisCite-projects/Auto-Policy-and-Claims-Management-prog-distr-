@@ -1,0 +1,170 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { CarFront, ChevronRight, Calculator } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+import { useGetAll } from '@/api/policy/endpoints/policies/policies'
+import { EmptyState, PageHeader, QueryError } from '@/components/query-state'
+import { PolicyStatusBadge } from '@/components/status-badge'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { CrmBadge } from '@/features/policies/bonus-malus'
+import { selectPolicyPage, type Policy } from '@/features/policies/policy'
+import { formatDate, formatMoney } from '@/lib/format'
+import { allow, useSession } from '@/lib/session'
+
+export const Route = createFileRoute('/_app/policies/')({
+  beforeLoad: allow('customer', 'admin'),
+  component: PoliciesPage,
+})
+
+const COLUMNS = ['policy', 'holder', 'vehicle', 'coverage', 'premium', 'status'] as const
+
+function PolicyCards({ items }: { items: Policy[] }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <ul className="grid gap-4 md:grid-cols-2">
+      {items.map((policy) => (
+        <li key={policy.policyId}>
+          <Link
+            to="/policies/$policyId"
+            params={{ policyId: policy.policyId }}
+            aria-label={t('policy.open', { id: policy.policyId })}
+            className="group block rounded-xl border bg-card p-5 shadow-sm hover:border-brand"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold">{policy.vehicleModel ?? policy.policyId}</p>
+                <p className="text-sm text-muted-foreground">
+                  {[policy.licensePlate, policy.policyId].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+              <PolicyStatusBadge status={policy.status} />
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-muted-foreground">{t('policies.columns.coverage')}</dt>
+                <dd>{t(`policies.coverage.${policy.coverageType ?? 'none'}`)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t('policies.columns.premium')}</dt>
+                <dd className="tabular-nums">{formatMoney(policy.premiumAmount, i18n.language)}</dd>
+              </div>
+            </dl>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <CrmBadge coefficient={policy.bonusMalus} />
+              {policy.endDate && (
+                <span className="text-sm text-muted-foreground">
+                  {t('home.renewal', { date: formatDate(policy.endDate, i18n.language) })}
+                </span>
+              )}
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function PolicyTable({ items, loading }: { items: Policy[]; loading: boolean }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <div className="rounded-xl border bg-card shadow-sm [&_td]:px-4 [&_th]:px-4" aria-busy={loading}>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {COLUMNS.map((column) => (
+              <TableHead key={column} className={column === 'premium' ? 'text-right' : undefined}>
+                {t(`policies.columns.${column}`)}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading &&
+            [0, 1, 2, 3].map((row) => (
+              <TableRow key={row}>
+                {COLUMNS.map((column) => (
+                  <TableCell key={column}>
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          {items.map((policy) => (
+            <TableRow key={policy.policyId}>
+              <TableCell className="font-medium">
+                <Link
+                  to="/policies/$policyId"
+                  params={{ policyId: policy.policyId }}
+                  className="inline-flex items-center gap-1 text-brand hover:underline"
+                >
+                  {policy.policyId}
+                  <ChevronRight aria-hidden="true" className="size-4" />
+                </Link>
+              </TableCell>
+              <TableCell>{policy.clientName ?? '—'}</TableCell>
+              <TableCell>
+                <span className="block">{policy.vehicleModel ?? '—'}</span>
+                {policy.licensePlate && <span className="text-sm text-muted-foreground">{policy.licensePlate}</span>}
+              </TableCell>
+              <TableCell>{t(`policies.coverage.${policy.coverageType ?? 'none'}`)}</TableCell>
+              <TableCell className="text-right tabular-nums">{formatMoney(policy.premiumAmount, i18n.language)}</TableCell>
+              <TableCell>
+                <PolicyStatusBadge status={policy.status} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
+function PoliciesPage() {
+  const { t } = useTranslation()
+  const user = useSession()
+  const policies = useGetAll(undefined, selectPolicyPage)
+  const items = policies.data?.items ?? []
+  const customer = user?.role === 'customer'
+  return (
+    <>
+      <PageHeader
+        title={customer ? t('nav.customer.policies') : t('policies.title')}
+        intro={t('policies.intro')}
+        actions={
+          customer && (
+            <Button asChild variant="outline">
+              <Link to="/quote">
+                <Calculator aria-hidden="true" />
+                {t('home.simulate')}
+              </Link>
+            </Button>
+          )
+        }
+      />
+      {policies.isError && <QueryError error={policies.error} onRetry={() => void policies.refetch()} />}
+      {policies.isSuccess && items.length === 0 && (
+        <EmptyState icon={<CarFront />}>
+          {t('policies.empty')}{' '}
+          {customer && (
+            <Link to="/quote" className="font-medium text-brand underline-offset-4 hover:underline">
+              {t('home.simulate')}
+            </Link>
+          )}
+        </EmptyState>
+      )}
+      {customer && policies.isPending && (
+        <div aria-busy="true" className="grid gap-4 md:grid-cols-2">
+          {[0, 1].map((key) => (
+            <Skeleton key={key} className="h-44 rounded-xl" />
+          ))}
+        </div>
+      )}
+      {customer && items.length > 0 && <PolicyCards items={items} />}
+      {!customer && (policies.isPending || items.length > 0) && (
+        <PolicyTable items={items} loading={policies.isPending} />
+      )}
+    </>
+  )
+}
