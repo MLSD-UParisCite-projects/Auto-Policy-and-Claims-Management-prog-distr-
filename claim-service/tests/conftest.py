@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import pool
+from sqlalchemy import pool, text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -81,6 +81,9 @@ def engine(tmp_path):
         async with engine.begin() as conn:
             await conn.run_sync(SQLModel.metadata.drop_all)
             await conn.run_sync(SQLModel.metadata.create_all)
+            if conn.dialect.name == "postgresql":
+                await conn.execute(text("CREATE SEQUENCE IF NOT EXISTS claim_id_seq START 1"))
+                await conn.execute(text("ALTER SEQUENCE claim_id_seq RESTART WITH 1"))
         async with AsyncSession(engine, expire_on_commit=False) as session:
             await seed(session)
 

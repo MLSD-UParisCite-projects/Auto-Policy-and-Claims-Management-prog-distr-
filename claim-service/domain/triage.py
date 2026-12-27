@@ -59,7 +59,8 @@ def triage_claim(
     """
     Règles déterministes et explicables de triage des sinistres (Step 19) :
     1. Couverture KO -> REJECTED automatique.
-    2. fraudScore < 0.3 ET payableAmount <= 500 € ET aiConsistent == True ET needsHumanReview == False
+    2. fraudScore < 0.3 ET payableAmount <= 500 € ET severity != 'severe'
+       ET aiConsistent == True ET needsHumanReview == False
        -> APPROVED automatique (Straight-Through Processing / STP).
     3. Sinon -> UNDER_REVIEW ; priorité HIGH si fraudScore >= 0.7 ou severity == 'severe', sinon NORMAL.
     """
@@ -82,8 +83,7 @@ def triage_claim(
             approved_amount=amount,
             rule="assessment_unavailable_fallback",
             reason=(
-                "[rule:assessment_unavailable_fallback] Service d'évaluation IA indisponible : "
-                "revue humaine standard."
+                "[rule:assessment_unavailable_fallback] Service d'évaluation IA indisponible : revue humaine standard."
             ),
         )
 
@@ -92,6 +92,7 @@ def triage_claim(
         and assessment.fraud_score is not None
         and assessment.fraud_score < STP_MAX_FRAUD_SCORE
         and amount <= STP_MAX_PAYABLE_EUR
+        and assessment.severity != "severe"
         and assessment.ai_consistent is True
         and assessment.needs_human_review is False
     ):
