@@ -46,7 +46,7 @@ jobs:
 
       - name: Manifests pin the current version
         run: |
-          grep -qx "    newTag: $(cat VERSION)" k8s/kustomization.yaml
+          grep -qx "    newTag: $(tr -d '\r\n' < VERSION)" k8s/kustomization.yaml
 
   test:
     runs-on: ubuntu-latest
@@ -130,7 +130,7 @@ jobs:
 
       - name: Read version
         id: version
-        run: echo "value=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+        run: echo "value=$(tr -d '\r\n' < VERSION)" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@v4
 
@@ -155,14 +155,14 @@ jobs:
           exit-code: "1"
 
       - name: Log in to Docker Hub
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKERHUB_USERNAME != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push (amd64 + arm64)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKERHUB_USERNAME != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/build-push-action@v7
         with:
           context: .
