@@ -10,7 +10,7 @@ Ce scénario déroule en **10 minutes** un parcours complet de bout en bout — 
 - [ ] Les deux branches (`monsef` + `oussama`) sont fusionnées sur `main` et taguées **`v2.0.0`**.
 - [ ] 4 photos d'accident de test prêtes dans un dossier local (ex: `frontend/e2e/fixtures/{front,rear,side,closeup}.jpg`).
 - [ ] Vérifier `AI_MODE=mock` prêt en secours si l'API Vision externe a un quota ou latence réseau.
-- [ ] Captures de secours dans `docs/screenshots/` (Jaeger, Kiali, Chaos, Cloud) au cas où le Wi-Fi coupe.
+- [ ] Captures de secours dans `docs/screenshots/` (Jaeger, Kiali, Chaos, Cloud) au cas où le Wi-Fi coupe ; captures de l'interface dans [`docs/suivi/oussama/`](suivi/oussama/).
 
 ### H-15 min (Onglets ouverts)
 1. **Fenêtre navigateur 1 (Assuré)** : ouverte sur l'app (`http://<URL>/`) — prêt à se connecter en **`jean` / `jean123`**.
@@ -36,15 +36,15 @@ Ce scénario déroule en **10 minutes** un parcours complet de bout en bout — 
 ### Acte 2 `[01:00 – 02:30]` — Déclaration de sinistre (FNOL) avec photos & Idempotence *(Oussama + Monsef)*
 - **À l'écran** : Fenêtre 1 (`jean`) → *Mes Polices* (noter le **Bonus-Malus initial** de `POL-2026-001`, ex. `1.00`) → bouton **Déclarer un sinistre**.
 - **Actions** :
-  1. Remplir le wizard : sélectionner `POL-2026-001`, date d'aujourd'hui, description de collision, montant réclamé (ex. `1 800 €`), cocher **responsable (`atFault: true`)** (pour déclencher le Bonus-Malus à l'Acte 6).
-  2. Uploader 2–4 photos du véhicule (`front.jpg`, `side.jpg`).
-  3. Cliquer sur **Pré-évaluer** puis **Soumettre**.
+  1. Assistant en 4 étapes (pensé pour le téléphone) : **Contrat** `POL-2026-001` → **Que s'est-il passé ?** (date d'hier, « Responsable : **Oui** » pour déclencher le Bonus-Malus à l'Acte 6, description guidée par les boutons « Où ? / Quoi ? / Blessés ? »).
+  2. **Photos** : ajouter `front.jpg` et `side.jpg` dans la check-list (Avant, Arrière, Côté endommagé, Gros plan). Les photos sont compressées dans le navigateur et la **pré-évaluation IA démarre toute seule** (« Analyse terminée. »).
+  3. **Vérifiez et envoyez** : le montant est prérempli avec le milieu de l'estimation ; saisir `1 800 €`, puis **Envoyer ma déclaration** (on peut double-cliquer : un seul dossier est créé).
 - **Message clé jury** : *« Le frontend génère un `Idempotency-Key` UUID : même si l'utilisateur clique deux fois ou perd la 4G, PostgreSQL garantit un seul dossier `CLM-2026-NNNNNN` sans doublon. Et `claim-service` a interrogé `policy-service` en **gRPC `CheckCoverage`** (deadline 2s) pour vérifier la garantie et calculer la franchise. »*
 
 ---
 
 ### Acte 3 `[02:30 – 03:45]` — Pré-évaluation IA & Détection de fraude *(Oussama)*
-- **À l'écran** : résultat de l'expertise affiché dans le wizard / détail du sinistre.
+- **À l'écran** : la carte « Pré-évaluation automatique » de l'étape Vérification (pièces détectées, gravité, fourchette, avertissements de qualité photo, mention « Estimation seulement »).
 - **Points à montrer** :
   - Pièces endommagées identifiées, sévérité, fourchette de réparation estimée (Vision IA Claude/Gemini ou moteur déterministe `mock`).
   - **Score de fraude** (Isolation Forest + règles red-flags) enrichi en **gRPC** par l'historique de la police (`policy-service`).
@@ -56,10 +56,12 @@ Ce scénario déroule en **10 minutes** un parcours complet de bout en bout — 
 - **À l'écran** : basculer sur la **Fenêtre 2 (`claire` — Expert)**, côte à côte avec la **Fenêtre 1 (`jean`)**.
 - **Actions** :
   1. Expliquer les **3 règles de triage** dans `claim-service/domain/triage.py` :
-     - Petit sinistre sain (`fraude < 0.20`, `montant ≤ 1 500 €`, cohérent) → **STP automatique (`APPROVED`)**.
+     - Petit sinistre sain (`fraude < 0.3`, indemnisation `≤ 500 €`, photos cohérentes, pas de revue humaine demandée par l'IA) → **STP automatique (`APPROVED`)**.
      - Risque fraude élevé (`fraude ≥ 0.70`) → priorité **`HIGH`** (`UNDER_REVIEW`).
      - Sinistre standard (notre cas `1 800 €`) → priorité **`NORMAL`** (`UNDER_REVIEW`), avec dégradation gracieuse si l'IA est hors ligne.
-  2. Sur l'écran de `claire`, ouvrir le sinistre fraîchement créé, inspecter le snapshot IA + timeline, puis cliquer sur **Approuver** (`POST /api/v1/claims/{id}/transitions`).
+  2. Sur l'écran de `claire` (**File des sinistres**, triée par priorité puis ancienneté, ancienneté orange après 24 h et rouge après 48 h) : ouvrir le dossier avec `Entrée`. Le poste de décision montre en 3 colonnes le dossier + le calcul de l'indemnisation (déclaré − franchise, plafonné), les photos (zoom, flèches) et l'**analyse automatique** (« Recommandation », jamais « Décision » : score de fraude, signaux, écarts vs dossiers habituels).
+  3. Appuyer sur **`A`** puis `Entrée` pour **Accepter** (`POST /api/v1/claims/{id}/transitions`) : le dossier suivant s'ouvre aussitôt. Montrer aussi `?` (raccourcis) et `R` (refus avec modèles de motif).
+  4. *(Option)* Ouvrir le même dossier dans un second onglet `claire` et décider des deux côtés : le second reçoit un **409**, la file revient à l'état serveur et un message indique « déjà traité par un collègue ».
 
 ---
 
@@ -73,7 +75,7 @@ Ce scénario déroule en **10 minutes** un parcours complet de bout en bout — 
 ### Acte 6 `[06:00 – 07:00]` — Mise à jour asynchrone du Bonus-Malus & KPIs *(Oussama + Monsef)*
 - **À l'écran** :
   1. Retourner sur la police `POL-2026-001` : le **coefficient Bonus-Malus (CRM)** a automatiquement été majoré de **+25 %** (`× 1.25`, règle du Code des assurances français) suite au sinistre responsable approuvé — **sans aucun couplage HTTP direct** entre `claim-service` et `policy-service` !
-  2. Ouvrir le **Dashboard KPIs** (`claire` → `GET /api/v1/dashboard/kpis`) : montrer les stats agrégées en parallèle (`asyncio.gather`) + **`lossRatio`** + cache Redis 30s.
+  2. Ouvrir le **Tableau de bord** (`claire` ou `admin` → `GET /api/v1/dashboard/kpis`) : sinistres ouverts, traitement automatique, délai moyen, **ratio sinistres / primes**, bonus-malus moyen, avec l'évolution sur 30 jours ; graphiques par jour / statut / niveau de fraude et « Estimation IA face au montant accepté », chacun avec sa **vue tableau** (accessibilité). Stats agrégées en parallèle (`asyncio.gather`) + cache Redis 30 s (d'où jusqu'à 30 s de délai avant qu'un nouveau sinistre apparaisse).
 
 ---
 
