@@ -8,6 +8,7 @@ on:
       - "policy-service/openapi.json"
       - "assessment-service/openapi.json"
       - ".github/workflows/frontend.yml"
+      - "compose.yaml"
   push:
     branches: [main]
     paths:
@@ -83,7 +84,7 @@ jobs:
       - name: Install the browser
         run: npx playwright install --with-deps --only-shell chromium
 
-      - name: Playwright (390 px, mock API)
+      - name: Playwright with the mock API (flows, axe accessibility, keyboard focus)
         run: npm run e2e
 
       - name: Keep the trace of failed tests
@@ -94,8 +95,57 @@ jobs:
           path: frontend/test-results
           retention-days: 7
 
+  stack-e2e:
+    needs: [check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the whole stack (AI_MODE=mock)
+        working-directory: .
+        run: docker compose -f compose.yaml -f frontend/e2e/compose.ci.yaml up --build --detach --wait --wait-timeout 600
+
+      - name: Wait for the frontend
+        run: |
+          for attempt in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:5173/login && exit 0
+            sleep 5
+          done
+          docker compose -f ../compose.yaml logs frontend
+          exit 1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Golden path and live tests against the real services
+        env:
+          E2E_BASE_URL: http://localhost:5173
+        run: npx playwright test e2e/golden-path.spec.ts e2e/live.spec.ts e2e/review.spec.ts e2e/dashboard.spec.ts
+
+      - name: Service logs
+        if: failure()
+        working-directory: .
+        run: docker compose -f compose.yaml -f frontend/e2e/compose.ci.yaml logs --tail 200
+
+      - name: Keep the trace of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-stack-traces
+          path: frontend/test-results
+          retention-days: 7
+
   image:
-    needs: [check, e2e]
+    needs: [check, e2e, stack-e2e]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

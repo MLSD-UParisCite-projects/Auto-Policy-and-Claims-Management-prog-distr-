@@ -32,17 +32,19 @@ function PolicyCards({ items }: { items: Policy[] }) {
     <ul className="grid gap-4 md:grid-cols-2">
       {items.map((policy) => (
         <li key={policy.policyId}>
-          <Link
-            to="/policies/$policyId"
-            params={{ policyId: policy.policyId }}
-            aria-label={t('policy.open', { id: policy.policyId })}
-            className="group block rounded-xl border bg-card p-5 shadow-sm hover:border-brand"
-          >
+          <article className="relative rounded-xl border bg-card p-5 shadow-sm focus-within:ring-2 focus-within:ring-ring hover:border-brand">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-semibold">{policy.vehicleModel ?? policy.policyId}</p>
                 <p className="text-sm text-muted-foreground">
-                  {[policy.licensePlate, policy.policyId].filter(Boolean).join(' · ')}
+                  {policy.licensePlate && `${policy.licensePlate} · `}
+                  <Link
+                    to="/policies/$policyId"
+                    params={{ policyId: policy.policyId }}
+                    className="outline-none after:absolute after:inset-0 after:rounded-xl"
+                  >
+                    <span className="sr-only">{t('policy.openPrefix')}</span> {policy.policyId}
+                  </Link>
                 </p>
               </div>
               <PolicyStatusBadge status={policy.status} />
@@ -65,7 +67,7 @@ function PolicyCards({ items }: { items: Policy[] }) {
                 </span>
               )}
             </div>
-          </Link>
+          </article>
         </li>
       ))}
     </ul>

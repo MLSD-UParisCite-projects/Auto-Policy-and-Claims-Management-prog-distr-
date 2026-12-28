@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useGetPolicyById, useGetPolicyHistory } from '@/api/policy/endpoints/policies/policies'
@@ -11,12 +11,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { BonusMalusGauge } from '@/features/policies/bonus-malus'
 import { HistoryList } from '@/features/policies/history-list'
 import { selectPolicy, type Policy } from '@/features/policies/policy'
-import { PolicyEditDialog } from '@/features/policies/policy-edit-dialog'
 import { PremiumBreakdown, PremiumBreakdownSkeleton } from '@/features/policies/premium-breakdown'
 import { explainPremium, quoteRequestFor, useQuote } from '@/features/policies/use-quote'
 import { ValidityBar } from '@/features/policies/validity-bar'
 import { formatMoney } from '@/lib/format'
 import { allow, useSession } from '@/lib/session'
+
+const PolicyEditDialog = lazy(() => import('@/features/policies/policy-edit-dialog').then((module) => ({ default: module.PolicyEditDialog })))
 
 export const Route = createFileRoute('/_app/policies/$policyId')({
   beforeLoad: allow('customer', 'admin'),
@@ -117,7 +118,11 @@ function PolicyDetailPage() {
         </div>
         <div className="flex items-center gap-3">
           <PolicyStatusBadge status={data.status} />
-          {user?.role === 'admin' && <PolicyEditDialog policy={data} />}
+          {user?.role === 'admin' && (
+            <Suspense fallback={null}>
+              <PolicyEditDialog policy={data} />
+            </Suspense>
+          )}
         </div>
       </div>
 

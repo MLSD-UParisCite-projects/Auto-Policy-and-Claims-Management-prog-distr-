@@ -74,7 +74,7 @@ export function KpiTiles({ kpis, trend }: { kpis: DashboardKpisResponse; trend: 
         </h2>
         <p className="mt-1 text-5xl font-semibold tracking-tight">{open}</p>
         <DeltaLine delta={deltas?.open ?? null} />
-        <p className="mt-2 text-xs text-muted-foreground">{t('dashboard.kpi.openHint', { total: kpis.claims.total })}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t('dashboard.kpi.openHint', { count: kpis.claims.total })}</p>
       </section>
       {tiles.map((tile) => (
         <section key={tile.key} aria-labelledby={`kpi-${tile.key}`} className="rounded-xl border bg-card p-5 shadow-sm">

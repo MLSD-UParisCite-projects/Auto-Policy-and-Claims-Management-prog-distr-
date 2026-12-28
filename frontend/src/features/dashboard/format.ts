@@ -9,6 +9,15 @@ export const STATUS_SERIES: Record<ClaimStatus, string> = {
   PAID: 'var(--series-6)',
 }
 
+export const STATUS_INK: Record<ClaimStatus, string> = {
+  SUBMITTED: 'var(--series-ink-1)',
+  UNDER_REVIEW: 'var(--series-ink-2)',
+  INFO_REQUESTED: 'var(--series-ink-3)',
+  APPROVED: 'var(--series-ink-4)',
+  REJECTED: 'var(--series-ink-5)',
+  PAID: 'var(--series-ink-6)',
+}
+
 export function formatHours(hours: number, language: string): string {
   const number = (value: number, digits = 0) =>
     new Intl.NumberFormat(language.startsWith('en') ? 'en-GB' : 'fr-FR', { maximumFractionDigits: digits }).format(value)

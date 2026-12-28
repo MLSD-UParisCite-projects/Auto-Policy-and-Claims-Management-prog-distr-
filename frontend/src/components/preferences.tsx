@@ -9,7 +9,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { LANGUAGES, type Language } from '@/i18n'
+import { LANGUAGES, switchLanguage, type Language } from '@/i18n'
 import { useTheme, type ThemeChoice } from '@/lib/theme'
 
 const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon } as const
@@ -63,7 +63,7 @@ export function LanguageMenu() {
           <DropdownMenuItem
             key={language}
             lang={language}
-            onSelect={() => void i18n.changeLanguage(language)}
+            onSelect={() => void switchLanguage(language)}
             aria-checked={current === language}
             role="menuitemradio"
           >

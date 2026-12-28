@@ -9,5 +9,4 @@ resources:
   - assessment-service/k8s
   - claim-service/k8s
   - api-gateway/k8s
-  # Ajouté à l'étape 47 (Oussama) :
-  # - frontend/k8s
+  - frontend/k8s

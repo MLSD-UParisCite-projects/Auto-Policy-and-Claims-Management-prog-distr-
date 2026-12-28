@@ -9,12 +9,12 @@
   --brand-contrast: #ffffff;
   --danger: #b91c1c;
 
-  --status-submitted: #64748b;
-  --status-review: #2563eb;
-  --status-info: #b45309;
-  --status-approved: #15803d;
+  --status-submitted: #475569;
+  --status-review: #1d4ed8;
+  --status-info: #92400e;
+  --status-approved: #166534;
   --status-rejected: #b91c1c;
-  --status-paid: #7c3aed;
+  --status-paid: #6d28d9;
 
   --series-1: #257de0;
   --series-2: #f47230;
@@ -22,6 +22,12 @@
   --series-4: #f2a600;
   --series-5: #ee7fac;
   --series-6: #008a17;
+  --series-ink-1: #0b0b0b;
+  --series-ink-2: #0b0b0b;
+  --series-ink-3: #0b0b0b;
+  --series-ink-4: #0b0b0b;
+  --series-ink-5: #0b0b0b;
+  --series-ink-6: #ffffff;
   --viz-good: #0aac23;
   --viz-warning: #fbb315;
   --viz-critical: #dc3c3d;
@@ -63,6 +69,7 @@
   --series-4: #d28e05;
   --series-5: #e24d8b;
   --series-6: #0aac23;
+  --series-ink-6: #0b0b0b;
   --viz-none: #6b7280;
   --viz-grid: #253041;
   --viz-axis: #3b475a;

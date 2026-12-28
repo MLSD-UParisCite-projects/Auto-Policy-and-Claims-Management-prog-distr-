@@ -224,6 +224,19 @@ describe('live claim events', () => {
     expect(queryClient.getQueryState(getGetDashboardKpisQueryKey())?.isInvalidated).toBe(true)
   })
 
+  it('refreshes the policies shortly after an at-fault claim is approved', () => {
+    vi.useFakeTimers()
+    const { queryClient, source } = setup()
+    queryClient.setQueryData(['/api/v1/policies/POL-2026-001'], { policyId: 'POL-2026-001' })
+    queryClient.setQueryData(['/api/v1/policies/POL-2026-001/history'], [])
+    act(() => source().open())
+    act(() => source().emit('claim.status_changed', { ...cloudEvent('evt-10', 'APPROVED', 900), data: { ...cloudEvent('evt-10', 'APPROVED', 900).data, atFault: true } }))
+    expect(queryClient.getQueryState(['/api/v1/policies/POL-2026-001'])?.isInvalidated).toBe(false)
+    act(() => vi.advanceTimersByTime(1500))
+    expect(queryClient.getQueryState(['/api/v1/policies/POL-2026-001'])?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(['/api/v1/policies/POL-2026-001/history'])?.isInvalidated).toBe(true)
+  })
+
   it('opens one stream with the cookie and goes live', () => {
     const { hook, source } = setup()
     expect(FakeEventSource.instances).toHaveLength(1)

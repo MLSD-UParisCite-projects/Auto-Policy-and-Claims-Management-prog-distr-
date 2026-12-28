@@ -11,7 +11,7 @@
     <script>(function(){try{var s=localStorage.getItem('theme');var d=s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');var l=localStorage.getItem('lang');if(l&&l.indexOf('en')===0)document.documentElement.lang='en'}catch{}})()</script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="flex min-h-dvh items-center justify-center bg-background" aria-hidden="true"><span class="text-lg font-semibold tracking-tight text-muted-foreground">AutoInsure</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

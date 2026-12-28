@@ -1,12 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useListClaims } from '@/api/generated/endpoints/claims/claims'
 import { useGetDashboardKpis } from '@/api/generated/endpoints/dashboard/dashboard'
 import { PageHeader, QueryError } from '@/components/query-state'
 import { Skeleton } from '@/components/ui/skeleton'
-import { CalibrationChart, DailyClaimsChart, FraudDistribution, StatusDistribution } from '@/features/dashboard/charts'
 import { KpiTiles } from '@/features/dashboard/kpi-tiles'
 import { calibrationPoints, dailyRows, fraudDistribution, trendFigures } from '@/features/dashboard/stats'
 import { useNow } from '@/hooks/use-now'
@@ -19,6 +18,8 @@ export const Route = createFileRoute('/_app/dashboard')({
 })
 
 const KPI_REFRESH_MS = 30_000
+
+const DashboardCharts = lazy(() => import('@/features/dashboard/dashboard-charts'))
 
 function DashboardPage() {
   const { t, i18n } = useTranslation()
@@ -65,14 +66,16 @@ function DashboardPage() {
       {kpis.data && (
         <div className={cn('space-y-6 transition-opacity', kpis.isRefetching && 'opacity-80')}>
           <KpiTiles kpis={kpis.data} trend={trend} />
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <DailyClaimsChart rows={rows} />
-            <div className="space-y-6">
-              <StatusDistribution counts={kpis.data.claims.countByStatus ?? {}} />
-              {fraud && <FraudDistribution counts={fraud} />}
-            </div>
-          </div>
-          <CalibrationChart points={points} />
+          <Suspense
+            fallback={
+              <div aria-busy="true" className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <Skeleton className="h-80 rounded-xl" />
+                <Skeleton className="h-80 rounded-xl" />
+              </div>
+            }
+          >
+            <DashboardCharts rows={rows} counts={kpis.data.claims.countByStatus ?? {}} fraud={fraud} points={points} />
+          </Suspense>
           {claims.isError && <QueryError error={claims.error} onRetry={() => void claims.refetch()} />}
         </div>
       )}

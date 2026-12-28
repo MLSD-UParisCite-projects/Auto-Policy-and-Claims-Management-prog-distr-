@@ -34,7 +34,12 @@ export function publishClaimEvent(claim: ClaimResponse, from: ClaimResponse['sta
     },
   }
   for (const subscriber of subscribers) {
-    if (subscriber.staff || subscriber.clientId === claim.clientId) subscriber.send(event, `claim.${type}` as EventName)
+    if (!subscriber.staff && subscriber.clientId !== claim.clientId) continue
+    try {
+      subscriber.send(event, `claim.${type}` as EventName)
+    } catch {
+      subscribers.delete(subscriber)
+    }
   }
 }
 
@@ -45,11 +50,13 @@ const streamHandler = () =>
       client.close()
       return
     }
-    subscribers.add({
+    const subscriber: Subscriber = {
       clientId: user.clientId,
       staff: user.role !== 'customer',
       send: (event, name) => client.send({ id: `${Date.now()}-${sequence}`, event: name, data: JSON.stringify(event) }),
-    })
+    }
+    subscribers.clear()
+    subscribers.add(subscriber)
   })
 
 export const eventHandlers = typeof EventSource === 'undefined' ? [] : [streamHandler()]

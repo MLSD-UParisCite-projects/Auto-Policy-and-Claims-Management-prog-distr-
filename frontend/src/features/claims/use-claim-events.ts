@@ -14,6 +14,8 @@ export type StreamState = 'connecting' | 'live' | 'reconnecting' | 'unavailable'
 const STREAM_URL = '/api/v1/events/stream'
 const MAX_BACKOFF = 30_000
 const SEEN_LIMIT = 200
+const POLICIES_KEY = '/api/v1/policies'
+const POLICY_REFRESH_DELAY = 1500
 
 export function useClaimEvents(user: UserInfo): StreamState {
   const queryClient = useQueryClient()
@@ -27,6 +29,7 @@ export function useClaimEvents(user: UserInfo): StreamState {
   useEffect(() => {
     if (typeof EventSource === 'undefined') return
     const seen = new Set<string>()
+    const timers = new Set<ReturnType<typeof setTimeout>>()
     let source: EventSource | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
     let backoff = 1000
@@ -55,6 +58,11 @@ export function useClaimEvents(user: UserInfo): StreamState {
       void queryClient.invalidateQueries({ queryKey: getGetClaimQueryKey(claimId) })
       void queryClient.invalidateQueries({ queryKey: getListClaimsQueryKey() })
       void queryClient.invalidateQueries({ queryKey: getGetDashboardKpisQueryKey() })
+      if (to === 'APPROVED' && event.data.atFault) {
+        const refresh = () =>
+          void queryClient.invalidateQueries({ predicate: (query) => String(query.queryKey[0]).startsWith(POLICIES_KEY) })
+        timers.add(setTimeout(refresh, POLICY_REFRESH_DELAY))
+      }
 
       if (message.type === 'claim.status_changed' && user.role === 'customer') {
         const { t: translateKey, language } = translate.current
@@ -87,6 +95,7 @@ export function useClaimEvents(user: UserInfo): StreamState {
     return () => {
       closed = true
       clearTimeout(retry)
+      timers.forEach(clearTimeout)
       source?.close()
     }
   }, [queryClient, user.role, user.sub])

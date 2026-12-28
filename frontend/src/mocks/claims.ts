@@ -8,7 +8,7 @@ import { mockAssessmentById, mockAssessmentSummary, SEED_ASSESSMENT_IDS } from '
 import { currentMockUser } from './auth'
 import { publishClaimEvent } from './events'
 import { consumeScenario } from './scenarios'
-import { SEED_POLICIES } from './policies'
+import { applyFaultMalus, SEED_POLICIES } from './policies'
 
 const claim = (values: Partial<ClaimResponse> & Pick<ClaimResponse, 'claimId' | 'status'>): ClaimResponse => ({
   policyId: 'POL-2026-001',
@@ -234,6 +234,7 @@ export const claimHandlers = [
     }
     claims = claims.map((item) => (item.claimId === updated.claimId ? updated : item))
     publishClaimEvent(updated, found.status, 'status_changed')
+    if (updated.status === 'APPROVED' && updated.atFault) applyFaultMalus(updated.policyId, updated.claimId)
     return HttpResponse.json(updated)
   }),
   http.get('*/api/v1/claims', () => {

@@ -1,11 +1,8 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { CircleAlert, Eye, EyeOff, LoaderCircle, ShieldCheck } from 'lucide-react'
-import { lazy, Suspense, useId, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { lazy, Suspense, useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { useLogin } from '@/api/generated/endpoints/auth/auth'
 import type { AuthUserResponse } from '@/api/generated/model'
@@ -21,6 +18,21 @@ const Preferences = lazy(() => import('@/components/preferences'))
 interface LoginSearch {
   next?: string
   expired?: boolean
+}
+
+interface Credentials {
+  username: string
+  password: string
+}
+
+type Field = keyof Credentials
+
+function validate(values: Credentials, required: string): Partial<Record<Field, string>> {
+  const errors: Partial<Record<Field, string>> = {}
+  const username = values.username.trim()
+  if (!username || username.length > 64) errors.username = required
+  if (!values.password || values.password.length > 128) errors.password = required
+  return errors
 }
 
 const DEMO_ACCOUNTS: { username: string; password: string; role: Role; name: string }[] = [
@@ -51,14 +63,9 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const ids = { username: useId(), password: useId(), usernameError: useId(), passwordError: useId() }
 
-  const schema = z.object({
-    username: z.string().trim().min(1, t('auth.required')).max(64),
-    password: z.string().min(1, t('auth.required')).max(128),
-  })
-  const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
-    defaultValues: { username: '', password: '' },
-  })
+  const [values, setValues] = useState<Credentials>({ username: '', password: '' })
+  const [submitted, setSubmitted] = useState(false)
+  const errors = submitted ? validate(values, t('auth.required')) : {}
 
   const login = useLogin({
     mutation: {
@@ -69,8 +76,19 @@ function LoginPage() {
     },
   })
 
-  const onSubmit = form.handleSubmit((values) => login.mutate({ data: values }))
-  const errors = form.formState.errors
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setSubmitted(true)
+    const problems = validate(values, t('auth.required'))
+    if (problems.username) document.getElementById(ids.username)?.focus()
+    else if (problems.password) document.getElementById(ids.password)?.focus()
+    else login.mutate({ data: { username: values.username.trim(), password: values.password } })
+  }
+  const field = (name: Field) => ({
+    name,
+    value: values[name],
+    onChange: (event: { target: { value: string } }) => setValues((previous) => ({ ...previous, [name]: event.target.value })),
+  })
   const failure = login.error instanceof ApiError ? login.error.message : login.error ? t('errors.network') : null
 
   return (
@@ -113,11 +131,11 @@ function LoginPage() {
                 spellCheck={false}
                 aria-invalid={errors.username ? true : undefined}
                 aria-describedby={errors.username ? ids.usernameError : undefined}
-                {...form.register('username')}
+                {...field('username')}
               />
               {errors.username && (
                 <p id={ids.usernameError} className="text-sm text-destructive">
-                  {errors.username.message}
+                  {errors.username}
                 </p>
               )}
             </div>
@@ -131,7 +149,7 @@ function LoginPage() {
                   className="pr-10"
                   aria-invalid={errors.password ? true : undefined}
                   aria-describedby={errors.password ? ids.passwordError : undefined}
-                  {...form.register('password')}
+                  {...field('password')}
                 />
                 <Button
                   type="button"
@@ -148,7 +166,7 @@ function LoginPage() {
               </div>
               {errors.password && (
                 <p id={ids.passwordError} className="text-sm text-destructive">
-                  {errors.password.message}
+                  {errors.password}
                 </p>
               )}
             </div>
@@ -173,8 +191,7 @@ function LoginPage() {
                 size="sm"
                 className="rounded-full"
                 onClick={() => {
-                  form.setValue('username', account.username, { shouldValidate: true })
-                  form.setValue('password', account.password, { shouldValidate: true })
+                  setValues({ username: account.username, password: account.password })
                   login.reset()
                 }}
               >

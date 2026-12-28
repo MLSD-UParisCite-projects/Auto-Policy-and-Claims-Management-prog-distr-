@@ -151,7 +151,7 @@ describe('dashboard page', () => {
     await screen.findByRole('region', { name: 'Sinistres ouverts' }, WAIT)
     const charts = ['Sinistres déclarés par jour', 'Répartition par statut', 'Risque de fraude', 'Estimation IA face au montant accepté']
     for (const name of charts) {
-      const card = screen.getByRole('region', { name })
+      const card = await screen.findByRole('region', { name }, WAIT)
       await user.click(within(card).getByRole('radio', { name: 'Tableau' }))
       expect(within(card).getByRole('table', { name })).toBeInTheDocument()
     }

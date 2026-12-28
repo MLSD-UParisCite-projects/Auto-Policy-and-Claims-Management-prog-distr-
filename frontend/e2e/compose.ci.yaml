@@ -1,0 +1,7 @@
+services:
+  api-gateway:
+    environment:
+      LOGIN_RATE_LIMIT: "100"
+  assessment-service:
+    environment:
+      AI_MODE: mock

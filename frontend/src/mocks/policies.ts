@@ -168,8 +168,35 @@ export function mockPolicies() {
   return policies
 }
 
+let history = structuredClone(SEED_HISTORY)
+
 export function resetMockPolicies() {
   policies = structuredClone(SEED_POLICIES)
+  history = structuredClone(SEED_HISTORY)
+}
+
+export function applyFaultMalus(policyId: string, claimId: string) {
+  const current = policies.find((item) => item.policyId === policyId)
+  if (!current) return
+  const old = current.bonusMalus ?? 1
+  const next = Math.min(3.5, Math.max(0.5, Math.floor(old * 1.25 * 100 + 1e-9) / 100))
+  policies = policies.map((item) =>
+    item.policyId === policyId ? { ...item, bonusMalus: next, version: (item.version ?? 1) + 1, updatedAt: new Date().toISOString() } : item,
+  )
+  history = {
+    ...history,
+    [policyId]: [
+      {
+        field: 'bonus_malus',
+        oldValue: old.toFixed(2),
+        newValue: next.toFixed(2),
+        reason: `Sinistre responsable approuvé (${claimId}) : majoration de 25 %.`,
+        claimId,
+        changedAt: new Date().toISOString(),
+      },
+      ...(history[policyId] ?? []),
+    ],
+  }
 }
 
 const problem = (status: number, slug: string, detail: string, headers: Record<string, string> = {}) =>
@@ -199,7 +226,7 @@ export const policyHandlers = [
   http.get('*/api/v1/policies/:policyId/history', ({ params }) => {
     const item = visible().find((candidate) => candidate.policyId === params.policyId)
     if (!item) return problem(404, 'policy-not-found', `La police '${params.policyId}' n'existe pas.`)
-    return HttpResponse.json(SEED_HISTORY[item.policyId] ?? [])
+    return HttpResponse.json(history[item.policyId] ?? [])
   }),
   http.get('*/api/v1/policies/:policyId', ({ params }) => {
     const item = visible().find((candidate) => candidate.policyId === params.policyId)

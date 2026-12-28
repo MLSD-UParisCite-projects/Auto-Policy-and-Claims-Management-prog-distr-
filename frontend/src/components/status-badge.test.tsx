@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { ClaimStatus, PolicyStatus } from '@/api/generated/model'
-import i18n from '@/i18n'
+import i18n, { switchLanguage } from '@/i18n'
 
 import { ClaimStatusBadge, PolicyStatusBadge } from './status-badge'
 
@@ -16,7 +16,7 @@ describe('status badges', () => {
   it('translates claim statuses', async () => {
     render(<ClaimStatusBadge status="INFO_REQUESTED" />)
     expect(screen.getByText('Précision demandée')).toBeInTheDocument()
-    await i18n.changeLanguage('en')
+    await switchLanguage('en')
     expect(await screen.findByText('Information requested')).toBeInTheDocument()
     await i18n.changeLanguage('fr')
   })

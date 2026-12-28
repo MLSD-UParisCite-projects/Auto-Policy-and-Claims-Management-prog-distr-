@@ -1,7 +1,6 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider, type RouterHistory } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
-import { z } from 'zod'
 
 import { getLoginMutationKey } from '@/api/generated/endpoints/auth/auth'
 import { ApiError } from '@/api/http'
@@ -9,8 +8,6 @@ import { sessionKey } from '@/lib/session'
 import { ThemeProvider } from '@/lib/theme'
 
 import { routeTree } from './routeTree.gen'
-
-z.config({ jitless: true })
 
 const Toaster = lazy(() => import('@/components/ui/sonner').then((m) => ({ default: m.Toaster })))
 

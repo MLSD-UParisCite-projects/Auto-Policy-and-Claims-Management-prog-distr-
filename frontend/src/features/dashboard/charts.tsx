@@ -8,7 +8,7 @@ import type { ClaimStatus } from '@/api/generated/model'
 import { formatMoney, formatPercent, formatShortDate } from '@/lib/format'
 
 import { ChartCard, Swatch } from './chart-card'
-import { niceScale, STATUS_SERIES } from './format'
+import { niceScale, STATUS_INK, STATUS_SERIES } from './format'
 import { STATUS_ORDER, type CalibrationPoint, type DayRow } from './stats'
 
 interface TipProps {
@@ -195,7 +195,6 @@ export function StatusDistribution({ counts }: { counts: Partial<Record<ClaimSta
   const total = parts.reduce((sum, part) => sum + part.count, 0)
   const share = (count: number) => (total ? count / total : 0)
   const label = (status: ClaimStatus) => t(`claims.status.${status}`)
-  const inkFor = (status: ClaimStatus) => (status === 'APPROVED' ? '#0b0b0b' : '#ffffff')
 
   return (
     <ChartCard
@@ -218,7 +217,7 @@ export function StatusDistribution({ counts }: { counts: Partial<Record<ClaimSta
                   flexGrow: part.count,
                   flexBasis: 0,
                   backgroundColor: STATUS_SERIES[part.status],
-                  color: inkFor(part.status),
+                  color: STATUS_INK[part.status],
                 }}
               >
                 {fits && <span aria-hidden="true">{text}</span>}

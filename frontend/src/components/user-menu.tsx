@@ -40,14 +40,15 @@ export function UserMenu({ user }: { user: UserInfo }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-1.5" aria-label={t('auth.userMenu', { name: user.name })}>
+        <Button variant="ghost" className="h-9 gap-2 px-1.5">
+          <span className="sr-only">{t('auth.userMenuPrefix')}</span>{' '}
           <span
             aria-hidden="true"
             className="grid size-7 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
           >
             {initials(user.name)}
           </span>
-          <span className="hidden text-sm font-medium lg:inline">{user.name}</span>
+          <span className="sr-only text-sm font-medium lg:not-sr-only">{user.name}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
