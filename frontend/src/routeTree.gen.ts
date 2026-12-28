@@ -16,13 +16,14 @@ import { Route as App403RouteImport } from './routes/_app/403'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppQuoteRouteImport } from './routes/_app/quote'
-import { Route as AppReviewRouteImport } from './routes/_app/review'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppClaimsIndexRouteImport } from './routes/_app/claims/index'
 import { Route as AppClaimsClaimIdRouteImport } from './routes/_app/claims/$claimId'
 import { Route as AppClaimsNewRouteImport } from './routes/_app/claims/new'
 import { Route as AppPoliciesIndexRouteImport } from './routes/_app/policies/index'
 import { Route as AppPoliciesPolicyIdRouteImport } from './routes/_app/policies/$policyId'
+import { Route as AppReviewIndexRouteImport } from './routes/_app/review/index'
+import { Route as AppReviewClaimIdRouteImport } from './routes/_app/review/$claimId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -58,11 +59,6 @@ const AppQuoteRoute = AppQuoteRouteImport.update({
   path: '/quote',
   getParentRoute: () => AppRoute,
 } as any)
-const AppReviewRoute = AppReviewRouteImport.update({
-  id: '/review',
-  path: '/review',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -93,6 +89,16 @@ const AppPoliciesPolicyIdRoute = AppPoliciesPolicyIdRouteImport.update({
   path: '/policies/$policyId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppReviewIndexRoute = AppReviewIndexRouteImport.update({
+  id: '/review/',
+  path: '/review/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReviewClaimIdRoute = AppReviewClaimIdRouteImport.update({
+  id: '/review/$claimId',
+  path: '/review/$claimId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -101,13 +107,14 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/home': typeof AppHomeRoute
   '/quote': typeof AppQuoteRoute
-  '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/claims/$claimId': typeof AppClaimsClaimIdRoute
   '/claims/new': typeof AppClaimsNewRoute
   '/policies/$policyId': typeof AppPoliciesPolicyIdRoute
+  '/review/$claimId': typeof AppReviewClaimIdRoute
   '/claims/': typeof AppClaimsIndexRoute
   '/policies/': typeof AppPoliciesIndexRoute
+  '/review/': typeof AppReviewIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -115,14 +122,15 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/home': typeof AppHomeRoute
   '/quote': typeof AppQuoteRoute
-  '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
   '/claims/$claimId': typeof AppClaimsClaimIdRoute
   '/claims/new': typeof AppClaimsNewRoute
   '/policies/$policyId': typeof AppPoliciesPolicyIdRoute
+  '/review/$claimId': typeof AppReviewClaimIdRoute
   '/claims': typeof AppClaimsIndexRoute
   '/policies': typeof AppPoliciesIndexRoute
+  '/review': typeof AppReviewIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -132,14 +140,15 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/home': typeof AppHomeRoute
   '/_app/quote': typeof AppQuoteRoute
-  '/_app/review': typeof AppReviewRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/claims/$claimId': typeof AppClaimsClaimIdRoute
   '/_app/claims/new': typeof AppClaimsNewRoute
   '/_app/policies/$policyId': typeof AppPoliciesPolicyIdRoute
+  '/_app/review/$claimId': typeof AppReviewClaimIdRoute
   '/_app/claims/': typeof AppClaimsIndexRoute
   '/_app/policies/': typeof AppPoliciesIndexRoute
+  '/_app/review/': typeof AppReviewIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -150,13 +159,14 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/home'
     | '/quote'
-    | '/review'
     | '/settings'
     | '/claims/$claimId'
     | '/claims/new'
     | '/policies/$policyId'
+    | '/review/$claimId'
     | '/claims/'
     | '/policies/'
+    | '/review/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -164,14 +174,15 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/home'
     | '/quote'
-    | '/review'
     | '/settings'
     | '/'
     | '/claims/$claimId'
     | '/claims/new'
     | '/policies/$policyId'
+    | '/review/$claimId'
     | '/claims'
     | '/policies'
+    | '/review'
   id:
     | '__root__'
     | '/_app'
@@ -180,14 +191,15 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/home'
     | '/_app/quote'
-    | '/_app/review'
     | '/_app/settings'
     | '/_app/'
     | '/_app/claims/$claimId'
     | '/_app/claims/new'
     | '/_app/policies/$policyId'
+    | '/_app/review/$claimId'
     | '/_app/claims/'
     | '/_app/policies/'
+    | '/_app/review/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -246,13 +258,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuoteRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/review': {
-      id: '/_app/review'
-      path: '/review'
-      fullPath: '/review'
-      preLoaderRoute: typeof AppReviewRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -295,6 +300,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPoliciesPolicyIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/review/': {
+      id: '/_app/review/'
+      path: '/review'
+      fullPath: '/review/'
+      preLoaderRoute: typeof AppReviewIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/review/$claimId': {
+      id: '/_app/review/$claimId'
+      path: '/review/$claimId'
+      fullPath: '/review/$claimId'
+      preLoaderRoute: typeof AppReviewClaimIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -303,14 +322,15 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppHomeRoute: typeof AppHomeRoute
   AppQuoteRoute: typeof AppQuoteRoute
-  AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppClaimsClaimIdRoute: typeof AppClaimsClaimIdRoute
   AppClaimsNewRoute: typeof AppClaimsNewRoute
   AppPoliciesPolicyIdRoute: typeof AppPoliciesPolicyIdRoute
+  AppReviewClaimIdRoute: typeof AppReviewClaimIdRoute
   AppClaimsIndexRoute: typeof AppClaimsIndexRoute
   AppPoliciesIndexRoute: typeof AppPoliciesIndexRoute
+  AppReviewIndexRoute: typeof AppReviewIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -318,14 +338,15 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppHomeRoute: AppHomeRoute,
   AppQuoteRoute: AppQuoteRoute,
-  AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppClaimsClaimIdRoute: AppClaimsClaimIdRoute,
   AppClaimsNewRoute: AppClaimsNewRoute,
   AppPoliciesPolicyIdRoute: AppPoliciesPolicyIdRoute,
+  AppReviewClaimIdRoute: AppReviewClaimIdRoute,
   AppClaimsIndexRoute: AppClaimsIndexRoute,
   AppPoliciesIndexRoute: AppPoliciesIndexRoute,
+  AppReviewIndexRoute: AppReviewIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

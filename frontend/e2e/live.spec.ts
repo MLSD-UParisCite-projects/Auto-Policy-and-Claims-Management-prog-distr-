@@ -41,19 +41,6 @@ async function createClaimUnderReview(page: Page, marker: string): Promise<strin
   return claim.claimId
 }
 
-const transition = (page: Page, claimId: string, action: string, reason: string) =>
-  page.evaluate(
-    async ({ claimId, action, reason }) => {
-      const response = await fetch(`/api/v1/claims/${claimId}/transitions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, reason }),
-      })
-      return response.status
-    },
-    { claimId, action, reason },
-  )
-
 test.describe('live tracking across two browsers', () => {
   test.skip(!real, 'needs the real stack: each mock tab has its own in-memory data')
 
@@ -68,9 +55,12 @@ test.describe('live tracking across two browsers', () => {
     await customer.evaluate(() => ((globalThis as unknown as { marker: string }).marker = 'same-page'))
     await customer.waitForTimeout(500)
 
-    const status = await transition(adjuster, claimId, 'approve', 'Dégâts conformes.')
+    await adjuster.goto(`/review/${claimId}`)
+    await expect(adjuster.getByRole('heading', { level: 1, name: claimId })).toBeVisible()
+    await adjuster.keyboard.press('a')
+    await expect(adjuster.getByRole('dialog')).toBeVisible()
+    await adjuster.keyboard.press('Enter')
     const approvedAt = Date.now()
-    expect(status).toBe(200)
 
     await expect(customer.locator('main').getByText('Accepté', { exact: true }).first()).toBeVisible({ timeout: 1000 })
     const delay = Date.now() - approvedAt
@@ -87,11 +77,15 @@ test.describe('live tracking across two browsers', () => {
     const claimId = await createClaimUnderReview(customer, `E2E-INFO-${Date.now()}`)
     await customer.goto(`/claims/${claimId}`)
     await expect(customer.getByRole('heading', { level: 1, name: claimId })).toBeVisible()
-    await adjuster.goto(`/claims/${claimId}`)
+    await adjuster.goto(`/review/${claimId}`)
     await expect(adjuster.getByRole('heading', { level: 1, name: claimId })).toBeVisible()
     await customer.waitForTimeout(500)
 
-    expect(await transition(adjuster, claimId, 'request_info', 'Pouvez-vous préciser le lieu exact ?')).toBe(200)
+    await adjuster.keyboard.press('i')
+    await adjuster.getByLabel('Votre question').fill('Pouvez-vous préciser le lieu exact ?')
+    await adjuster.keyboard.press('Control+Enter')
+    await expect(adjuster.getByRole('dialog')).toBeHidden()
+    await adjuster.goto(`/review/${claimId}`)
     const form = customer.getByRole('region', { name: 'Le gestionnaire a besoin d’une précision' })
     await expect(form).toBeVisible({ timeout: 2000 })
     await expect(form).toContainText('Claire demande : « Pouvez-vous préciser le lieu exact ? »')
