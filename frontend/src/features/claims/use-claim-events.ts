@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import type { ClaimCloudEvent } from '@/api/claims'
 import { getGetClaimQueryKey, getListClaimsQueryKey } from '@/api/generated/endpoints/claims/claims'
+import { getGetDashboardKpisQueryKey } from '@/api/generated/endpoints/dashboard/dashboard'
 import type { ClaimResponse, UserInfo } from '@/api/generated/model'
 import { formatMoney } from '@/lib/format'
 
@@ -53,6 +54,7 @@ export function useClaimEvents(user: UserInfo): StreamState {
       )
       void queryClient.invalidateQueries({ queryKey: getGetClaimQueryKey(claimId) })
       void queryClient.invalidateQueries({ queryKey: getListClaimsQueryKey() })
+      void queryClient.invalidateQueries({ queryKey: getGetDashboardKpisQueryKey() })
 
       if (message.type === 'claim.status_changed' && user.role === 'customer') {
         const { t: translateKey, language } = translate.current

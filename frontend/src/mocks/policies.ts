@@ -27,6 +27,53 @@ const policy = (values: Partial<PolicyResponse> & Pick<PolicyResponse, 'policyId
   ...values,
 })
 
+const FIRST = ['Camille', 'Hugo', 'Léa', 'Nathan', 'Chloé', 'Louis', 'Emma', 'Jules', 'Inès', 'Gabriel', 'Manon', 'Arthur']
+const LAST = ['Petit', 'Durand', 'Leroy', 'Moreau', 'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Garcia', 'Roux', 'Fournier']
+const VEHICLES: [string, number][] = [
+  ['Peugeot 308', 22000],
+  ['Renault Clio V', 16000],
+  ['Citroën C3', 14000],
+  ['Dacia Sandero', 11000],
+  ['Volkswagen Golf', 26000],
+  ['Toyota Yaris', 18000],
+  ['Renault Mégane', 24000],
+  ['Peugeot 2008', 25000],
+]
+
+function portfolio(): PolicyResponse[] {
+  let state = 46
+  const next = () => {
+    state = (state * 1_664_525 + 1_013_904_223) % 4_294_967_296
+    return state / 4_294_967_296
+  }
+  return Array.from({ length: 45 }, (_, index) => {
+    const number = 101 + index
+    const [vehicleModel, vehicleValue] = VEHICLES[index % VEHICLES.length]
+    const allRisks = next() < 0.6
+    const start = new Date(Date.UTC(2026, Math.floor(next() * 11), 1 + Math.floor(next() * 27)))
+    const end = new Date(start.getTime() + 364 * 86_400_000)
+    const letters = (n: number) => String.fromCharCode(65 + (n % 26))
+    return policy({
+      policyId: `POL-2026-${number}`,
+      clientId: `CLI-${number}`,
+      clientName: `${FIRST[index % FIRST.length]} ${LAST[(index * 7) % LAST.length]}`,
+      vehicleModel,
+      licensePlate: `${letters(index)}${letters(index * 3 + 1)}-${String(100 + index * 17).slice(-3)}-${letters(index * 5 + 2)}${letters(index + 9)}`,
+      premiumAmount: Math.round((allRisks ? 620 : 380) + next() * 420),
+      status: index % 9 === 8 ? 'EXPIRED' : 'ACTIVE',
+      coverageType: allRisks ? 'TOUS_RISQUES' : 'TIERS',
+      coverageLimit: allRisks ? 30000 : 15000,
+      deductible: allRisks ? 300 : 500,
+      startDate: start.toISOString().slice(0, 10),
+      endDate: end.toISOString().slice(0, 10),
+      vehicleYear: 2014 + Math.floor(next() * 11),
+      vehicleValue,
+      driverBirthDate: `${1960 + Math.floor(next() * 40)}-0${1 + Math.floor(next() * 9)}-1${Math.floor(next() * 9)}`,
+      bonusMalus: Math.round((0.5 + next() * 0.9) * 100) / 100,
+    })
+  })
+}
+
 export const SEED_POLICIES: PolicyResponse[] = [
   policy({
     policyId: 'POL-2026-001',
@@ -99,6 +146,7 @@ export const SEED_POLICIES: PolicyResponse[] = [
     driverBirthDate: '1979-01-23',
     bonusMalus: 0.72,
   }),
+  ...portfolio(),
 ]
 
 const SEED_HISTORY: Record<string, PolicyHistoryEntry[]> = {
@@ -115,6 +163,10 @@ const SEED_HISTORY: Record<string, PolicyHistoryEntry[]> = {
 }
 
 let policies = structuredClone(SEED_POLICIES)
+
+export function mockPolicies() {
+  return policies
+}
 
 export function resetMockPolicies() {
   policies = structuredClone(SEED_POLICIES)
@@ -135,9 +187,14 @@ const etag = (item: PolicyResponse) => `"${item.version}"`
 
 export const policyHandlers = [
   http.get('*/api/v1/policies', ({ request }) => {
-    const status = new URL(request.url).searchParams.get('status')
-    const items = visible().filter((item) => !status || item.status === status)
-    return HttpResponse.json({ items, total: items.length, page: 1, size: 20 })
+    const params = new URL(request.url).searchParams
+    const status = params.get('status')
+    const page = Math.max(1, Number(params.get('page') ?? 1) || 1)
+    const size = Math.min(100, Math.max(1, Number(params.get('size') ?? 20) || 20))
+    const matching = visible()
+      .filter((item) => !status || item.status === status)
+      .sort((a, b) => a.policyId.localeCompare(b.policyId))
+    return HttpResponse.json({ items: matching.slice((page - 1) * size, page * size), total: matching.length, page, size })
   }),
   http.get('*/api/v1/policies/:policyId/history', ({ params }) => {
     const item = visible().find((candidate) => candidate.policyId === params.policyId)

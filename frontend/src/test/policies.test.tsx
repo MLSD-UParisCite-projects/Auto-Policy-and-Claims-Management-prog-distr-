@@ -90,7 +90,10 @@ describe('policies list', () => {
     signInMock('admin')
     renderApp('/policies')
     expect(await screen.findByRole('link', { name: 'POL-2026-003' }, WAIT)).toHaveAttribute('href', '/policies/POL-2026-003')
-    expect(screen.getAllByRole('row')).toHaveLength(SEED_POLICIES.length + 1)
+    expect(screen.getAllByRole('row')).toHaveLength(21)
+    expect(screen.getByText(`Page 1 sur 3 · ${SEED_POLICIES.length} contrats`)).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('link', { name: /Suivante/ }))
+    expect(await screen.findByRole('link', { name: 'POL-2026-120' }, WAIT)).toBeInTheDocument()
   })
 
   it('shows skeleton rows while loading', async () => {

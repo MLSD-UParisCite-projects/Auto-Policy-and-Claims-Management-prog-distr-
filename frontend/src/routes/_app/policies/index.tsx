@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CarFront, ChevronRight, Calculator } from 'lucide-react'
+import { CarFront, ChevronLeft, ChevronRight, Calculator } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useGetAll } from '@/api/policy/endpoints/policies/policies'
@@ -13,7 +13,13 @@ import { selectPolicyPage, type Policy } from '@/features/policies/policy'
 import { formatDate, formatMoney } from '@/lib/format'
 import { allow, useSession } from '@/lib/session'
 
+const PAGE_SIZE = 20
+
 export const Route = createFileRoute('/_app/policies/')({
+  validateSearch: (search: Record<string, unknown>): { page?: number } => {
+    const page = Number(search.page)
+    return { page: Number.isInteger(page) && page > 1 ? page : undefined }
+  },
   beforeLoad: allow('customer', 'admin'),
   component: PoliciesPage,
 })
@@ -124,9 +130,11 @@ function PolicyTable({ items, loading }: { items: Policy[]; loading: boolean }) 
 function PoliciesPage() {
   const { t } = useTranslation()
   const user = useSession()
-  const policies = useGetAll(undefined, selectPolicyPage)
-  const items = policies.data?.items ?? []
+  const { page = 1 } = Route.useSearch()
   const customer = user?.role === 'customer'
+  const policies = useGetAll(customer ? undefined : { page, size: PAGE_SIZE }, selectPolicyPage)
+  const items = policies.data?.items ?? []
+  const pageCount = policies.data ? Math.max(1, Math.ceil(policies.data.total / PAGE_SIZE)) : 1
   return (
     <>
       <PageHeader
@@ -164,6 +172,41 @@ function PoliciesPage() {
       {customer && items.length > 0 && <PolicyCards items={items} />}
       {!customer && (policies.isPending || items.length > 0) && (
         <PolicyTable items={items} loading={policies.isPending} />
+      )}
+      {!customer && pageCount > 1 && (
+        <nav aria-label={t('policies.pagination.label')} className="mt-4 flex items-center justify-between gap-3 text-sm">
+          <span className="text-muted-foreground tabular-nums">
+            {t('policies.pagination.status', { page, count: pageCount, total: policies.data?.total ?? 0 })}
+          </span>
+          <div className="flex gap-2">
+            <Button asChild={page > 1} variant="outline" size="sm" disabled={page <= 1}>
+              {page > 1 ? (
+                <Link to="/policies" search={{ page: page - 1 > 1 ? page - 1 : undefined }}>
+                  <ChevronLeft aria-hidden="true" />
+                  {t('review.pagination.previous')}
+                </Link>
+              ) : (
+                <span>
+                  <ChevronLeft aria-hidden="true" />
+                  {t('review.pagination.previous')}
+                </span>
+              )}
+            </Button>
+            <Button asChild={page < pageCount} variant="outline" size="sm" disabled={page >= pageCount}>
+              {page < pageCount ? (
+                <Link to="/policies" search={{ page: page + 1 }}>
+                  {t('review.pagination.next')}
+                  <ChevronRight aria-hidden="true" />
+                </Link>
+              ) : (
+                <span>
+                  {t('review.pagination.next')}
+                  <ChevronRight aria-hidden="true" />
+                </span>
+              )}
+            </Button>
+          </div>
+        </nav>
       )}
     </>
   )

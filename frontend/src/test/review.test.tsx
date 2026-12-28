@@ -118,8 +118,8 @@ describe('review queue page', () => {
     expect(within(views).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'À traiter 6',
       'En attente de l’assuré 1',
-      'Décidés 1',
-      'Tous 9',
+      'Décidés 49',
+      'Tous 57',
     ])
     const first = within(screen.getByRole('table')).getAllByRole('row')[1]
     expect(within(first).getByText('Haute')).toBeInTheDocument()

@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import type { ClaimCreateBody } from '@/api/claims'
 import type { ClaimResponse } from '@/api/generated/model'
 
+import { historyClaims } from './history'
 import { mockAssessmentById, mockAssessmentSummary, SEED_ASSESSMENT_IDS } from './assessments'
 import { currentMockUser } from './auth'
 import { publishClaimEvent } from './events'
@@ -142,6 +143,7 @@ const seedClaims = (): ClaimResponse[] => [
     updatedAt: hoursAgo(1),
     timeline: review('lucas', 1, '[rule:standard_review] Évaluation IA indisponible : revue humaine.'),
   }),
+  ...historyClaims(),
 ]
 
 let claims = seedClaims()

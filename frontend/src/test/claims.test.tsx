@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { getGetClaimQueryKey, getListClaimsQueryKey } from '@/api/generated/endpoints/claims/claims'
+import { getGetDashboardKpisQueryKey } from '@/api/generated/endpoints/dashboard/dashboard'
 import type { ClaimEventItem, ClaimResponse, UserInfo } from '@/api/generated/model'
 import { actorOf, upcomingSteps, visibleReason } from '@/features/claims/timeline'
 import { useClaimEvents } from '@/features/claims/use-claim-events'
@@ -213,6 +214,14 @@ describe('live claim events', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
+  })
+
+  it('asks the dashboard to refresh its figures on every event', () => {
+    const { queryClient, source } = setup()
+    queryClient.setQueryData(getGetDashboardKpisQueryKey(), { lossRatio: 0 } as never)
+    act(() => source().open())
+    act(() => source().emit('claim.created', cloudEvent('evt-9', 'UNDER_REVIEW')))
+    expect(queryClient.getQueryState(getGetDashboardKpisQueryKey())?.isInvalidated).toBe(true)
   })
 
   it('opens one stream with the cookie and goes live', () => {
