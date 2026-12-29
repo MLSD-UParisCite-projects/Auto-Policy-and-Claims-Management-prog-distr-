@@ -118,6 +118,21 @@ Il passe contre les vrais services (gateway → claim-service → outbox → Red
 
 `Deployment` + `Service` `frontend:8080` (servi par la `HTTPRoute` de l'étape 22 sur `/`), `HorizontalPodAutoscaler` (2 → 4), `PodDisruptionBudget`, `ServiceAccount` sans jeton. Le conteneur nginx tourne en utilisateur 101, système de fichiers en lecture seule (`/tmp` en mémoire), sans capacités, profil seccomp `RuntimeDefault`. Ajouté au `kustomization.yaml` racine ; le rendu complet (73 objets) est validé par kubeconform : 56 valides, 0 invalide, 17 ressources Istio / Gateway API non vérifiables par schéma.
 
+### Démo complète sur Minikube
+
+Essai le 29/12/2026 : Minikube 1.39 (Kubernetes 1.37, 4 CPU, 6 Go), Istio 1.32 (profil `demo`), Gateway API 1.2.1, les 5 images construites localement et chargées avec `minikube image load`, accès par `kubectl -n auto-insurance port-forward svc/public-istio 8080:80`.
+
+- Tous les pods démarrent avec leur sidecar (2/2), mTLS `STRICT`.
+- Les 5 tests e2e « vrais services » passent contre `http://localhost:8080` (parcours complet avec hausse du bonus-malus, deux suivis en direct, conflit 409, tableau de bord).
+- Zero-Trust : `api-gateway → claim-service` passe, `policy-service → claim-service` est bloqué (coupé par la `NetworkPolicy` avant d'atteindre Istio, donc un délai dépassé plutôt qu'un `403`).
+
+Pour y arriver, quatre réglages hors du dépôt (voir « Points remontés à Monsef ») :
+
+1. overlay Minikube copié hors du dépôt (cycle kustomize) ;
+2. Istio installé avec le plugin CNI (`istioctl install --set profile=demo --set components.cni.enabled=true`), sinon le conteneur `istio-init` (root, `NET_ADMIN`) est refusé par Pod Security `restricted` ;
+3. une `ConfigMap` `istio-gatewayclass-defaults` dans `istio-system` (label `gateway.istio.io/defaults-for-class: istio`) qui ajoute `seccompProfile: RuntimeDefault` au pod `public-istio`, refusé sinon ;
+4. une `AuthorizationPolicy` qui autorise le port 80 du pod `public-istio` : `deny-all` s'applique aussi à la passerelle, et toute requête recevait `403 RBAC: access denied`.
+
 ### CI (`.github/workflows/frontend.yml`)
 
 `check` (lint, types, dérive du client Orval, 147 tests, build) → `e2e` (Playwright sur MSW : parcours, axe, clavier) et `stack-e2e` (pile complète `docker compose`) → `image` (scan Trivy, push amd64 + arm64 sur `main`).
@@ -154,6 +169,11 @@ Il passe contre les vrais services (gateway → claim-service → outbox → Red
 ## Points remontés à Monsef
 
 - **Overlays Kubernetes** : `k8s/overlays/minikube` et `k8s/overlays/cloud` déclarent `resources: ../../..` ; ce dossier contient l'overlay lui-même, et `kubectl kustomize` refuse avec « cycle detected ». `kubectl apply -k k8s/overlays/minikube` échoue donc. Piste : un dossier de base (par ex. `deploy/base/kustomization.yaml`) qui liste `k8s`, `service-mesh` et les `<service>/k8s`, référencé par la racine et par les overlays.
+- **Pod Security `restricted` + Istio** : avec l'installation du README, `istio-init` est refusé et aucun pod ne démarre. Ajouter `--set components.cni.enabled=true` à `istioctl install` dans le README.
+- **Passerelle `public-istio`** : le pod généré n'a pas de profil seccomp et est refusé par `restricted`. Corrigé par la `ConfigMap` de valeurs par défaut de la classe `istio` (ou `spec.infrastructure.parametersRef` sur la `Gateway`).
+- **`deny-all` bloque l'entrée** : aucune règle n'autorise le trafic externe vers le pod `public-istio`, donc toute l'application répond `403 RBAC: access denied`. À ajouter dans `service-mesh/authz-allow.yaml` : une règle `ALLOW` avec `selector: gateway.networking.k8s.io/gateway-name: public` sur le port 80.
+- **Premier démarrage de `claim-service`** : l'init `alembic-migrate` échoue si Postgres n'est pas encore prêt et reste bloqué en `Init:Error` ; il a fallu supprimer le pod. Une attente de Postgres dans l'init (ou des tentatives répétées) éviterait ça.
+- **Script de démo, acte zero-trust** : sur Minikube, `policy-service → claim-service` est coupé par la `NetworkPolicy` (délai dépassé) avant qu'Istio ne réponde `403` ; le `403 RBAC: access denied` annoncé ne s'affiche que si la `NetworkPolicy` laisse passer.
 - **Cache des indicateurs** : la gateway garde `dashboard:kpis` 30 s dans Redis ; un nouveau sinistre a mis 30,7 s à apparaître sur le tableau de bord. Supprimer la clé à la réception d'un événement sinistre rendrait la mise à jour immédiate.
 - **Liste des sinistres** : `GET /claims` ne filtre que par `status` et `policyId` ; la file trie et pagine donc dans le navigateur. Des paramètres `sort`, `page`, `size`, `fraudLevel` permettraient de passer côté serveur sans changer l'interface.
 - **Contrat OpenAPI de la gateway** : pas de corps de requête documenté pour les `POST` / `PUT` relayés, pas de paramètres de liste ; le frontend type ces appels depuis les contrats de `policy-service` et `assessment-service`.
